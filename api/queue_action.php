@@ -12,8 +12,10 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../app/models/Queue.php';
 require_once __DIR__ . '/../app/helpers/Auth.php';
+require_once __DIR__ . '/../app/helpers/JwtMiddleware.php';
 
 Auth::start();
+JwtMiddleware::authenticateOrSession(['staff', 'admin']);
 
 $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 $action  = $input['action'] ?? '';

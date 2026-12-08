@@ -172,11 +172,15 @@ class Router
         $path = parse_url($requestUri, PHP_URL_PATH) ?? '/';
 
         // Hilangkan subdirektori tempat script PHP berada (contoh jika di XAMPP /ProjectWeb/public/...)
+        // Hanya strip jika SCRIPT_NAME benar-benar merujuk ke front controller index.php
+        // (Pada PHP built-in server dengan router.php, SCRIPT_NAME bisa berisi URL virtual)
         $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
-        $scriptDir = str_replace('\\', '/', dirname($scriptName));
+        if (basename($scriptName) === 'index.php') {
+            $scriptDir = str_replace('\\', '/', dirname($scriptName));
 
-        if ($scriptDir !== '/' && strpos($path, $scriptDir) === 0) {
-            $path = substr($path, strlen($scriptDir));
+            if ($scriptDir !== '/' && strpos($path, $scriptDir) === 0) {
+                $path = substr($path, strlen($scriptDir));
+            }
         }
 
         // Hilangkan akhiran index.php jika ada
