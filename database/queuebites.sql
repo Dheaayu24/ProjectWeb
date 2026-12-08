@@ -13,6 +13,7 @@ USE `queuebites`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `uploaded_files`;
 DROP TABLE IF EXISTS `queue_items`;
 DROP TABLE IF EXISTS `menu_items`;
 DROP TABLE IF EXISTS `announcements`;
@@ -131,6 +132,25 @@ CREATE TABLE `queue_items` (
     INDEX `idx_queue_items_queue_id` (`queue_id`),
     CONSTRAINT `fk_queue_items_queue` FOREIGN KEY (`queue_id`) REFERENCES `queues` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT `fk_queue_items_menu` FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- TABEL 8: uploaded_files (Metadata Upload Foto Menu & Storage Lokal)
+-- ============================================================================
+CREATE TABLE `uploaded_files` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `menu_item_id` INT UNSIGNED NULL,
+    `uploaded_by` INT UNSIGNED NULL,
+    `original_name` VARCHAR(255) NOT NULL,
+    `stored_name` VARCHAR(255) NOT NULL,
+    `file_path` VARCHAR(500) NOT NULL,
+    `mime_type` VARCHAR(100) NOT NULL,
+    `file_size` INT UNSIGNED NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_uploaded_files_menu_item_id` (`menu_item_id`),
+    INDEX `idx_uploaded_files_uploaded_by` (`uploaded_by`),
+    CONSTRAINT `fk_uploaded_files_menu` FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT `fk_uploaded_files_user` FOREIGN KEY (`uploaded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================

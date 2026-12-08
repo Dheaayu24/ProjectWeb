@@ -1,0 +1,562 @@
+{
+	"info": {
+		"_postman_id": "a7f3c8d2-5b1e-4a90-9c44-202612080001",
+		"name": "Mochi Mood / QueueBites - JWT & File Upload API",
+		"description": "Koleksi Postman untuk menguji autentikasi JWT dan fitur File Upload + File Storage pada menu donut Mochi Mood.\n\nCara pakai cepat:\n1. Jalankan server lokal: php -S localhost:8000 router.php\n2. Jalankan request '1. Login Admin (Dapatkan JWT)' — access_token otomatis tersimpan.\n3. Pada request upload, pilih file gambar (.jpg/.png/.webp <= 2MB) di Body -> form-data -> key 'image'.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "customer_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "uploaded_file_id",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Auth (JWT)",
+			"item": [
+				{
+					"name": "1. Login Admin (Dapatkan JWT)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res && res.access_token) {",
+									"    pm.collectionVariables.set('access_token', res.access_token);",
+									"}",
+									"pm.test('Login admin berhasil (200)', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(res.success).to.eql(true);",
+									"    pm.expect(res.access_token).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@mochimood.com\",\n    \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2. Login Customer (Untuk Uji Role 403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res && res.access_token) {",
+									"    pm.collectionVariables.set('customer_token', res.access_token);",
+									"}",
+									"pm.test('Login customer berhasil (200)', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(res.access_token).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"budi@gmail.com\",\n    \"password\": \"user123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3. Cek Profil Token JWT (Me)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"me"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "File Upload & Storage (Menu Donut)",
+			"item": [
+				{
+					"name": "1. Upload Foto untuk Menu yang Sudah Ada",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res && res.file && res.file.id) {",
+									"    pm.collectionVariables.set('uploaded_file_id', String(res.file.id));",
+									"}",
+									"pm.test('Upload berhasil (201)', function () {",
+									"    pm.response.to.have.status(201);",
+									"    pm.expect(res.success).to.eql(true);",
+									"    pm.expect(res.file.file_path).to.include('storage/uploads/menus/');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "menu_item_id",
+									"value": "1",
+									"description": "ID menu pada tabel menu_items",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"description": "Pilih file gambar (.jpg, .jpeg, .png, .webp, maks 2MB)",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/menus/upload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"upload"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "2. Buat Menu Baru + Upload Foto",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res && res.file && res.file.id) {",
+									"    pm.collectionVariables.set('uploaded_file_id', String(res.file.id));",
+									"}",
+									"pm.test('Menu baru dan foto berhasil disimpan (201)', function () {",
+									"    pm.response.to.have.status(201);",
+									"    pm.expect(res.success).to.eql(true);",
+									"    pm.expect(res.menu_item.id).to.be.a('number');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Salted Caramel Mochi",
+									"type": "text"
+								},
+								{
+									"key": "price",
+									"value": "23000",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "Donut mochi lembut dengan isian salted caramel lumer.",
+									"type": "text"
+								},
+								{
+									"key": "restaurant_id",
+									"value": "1",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"description": "Pilih file gambar (.jpg, .jpeg, .png, .webp, maks 2MB)",
+									"type": "file",
+									"src": []
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/menus/upload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"upload"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3. Daftar Semua File Unggahan",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/menus/files",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"files"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "4. Filter File Berdasarkan menu_item_id",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/menus/files?menu_item_id=1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"files"
+							],
+							"query": [
+								{
+									"key": "menu_item_id",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "5. Hapus File Unggahan",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"id\": {{uploaded_file_id}}\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/menus/files/delete",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"files",
+								"delete"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Uji Negatif (Validasi & JWT)",
+			"item": [
+				{
+					"name": "Upload Tanpa Token JWT (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Ditolak tanpa token (401)', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "menu_item_id",
+									"value": "1",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/menus/upload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"upload"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Upload dengan Token Customer (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Ditolak karena bukan admin (403)', function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{customer_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "menu_item_id",
+									"value": "1",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/menus/upload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"upload"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Upload Tanpa File Gambar (400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Validasi file wajib gagal (400)', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "menu_item_id",
+									"value": "1",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/menus/upload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"menus",
+								"upload"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
