@@ -1,6 +1,16 @@
 # 🍩 Mochi Mood Bakery (QueueBites) – Smart Queue Management System
 
-Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** dengan dukungan **MySQL / SQLite Auto-Fallback**, **Autentikasi JWT (`firebase/php-jwt`)**, **File Upload (`multipart/form-data`)**, dan **File Storage** lokal.
+Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** (arsitektur custom MVC tanpa framework eksternal) dengan dukungan **MySQL / SQLite Auto-Fallback**, **Autentikasi JWT (`firebase/php-jwt`)**, **File Upload (`multipart/form-data`)**, dan **File Storage** lokal multi-disk.
+
+---
+
+## 🛠️ Framework & Arsitektur Teknologi
+
+- **Backend & Framework:** **PHP Native (8.1+) dengan Arsitektur MVC Custom** — memisahkan `Model`, `View`, dan `Controller` menggunakan Front Controller ([`public/index.php`](public/index.php)), Router custom ([`app/helpers/Router.php`](app/helpers/Router.php), [`routes/web.php`](routes/web.php)), serta induk [`BaseController.php`](app/controllers/BaseController.php) (tanpa framework eksternal seperti Laravel).
+- **Dependency Management:** **Composer** ([`composer.json`](composer.json)) untuk mengelola library resmi **`firebase/php-jwt`** (`^7.2`).
+- **Database Layer:** **PHP PDO** dengan **MySQL** sebagai database utama dan **SQLite Auto-Fallback** ([`config/database.php`](config/database.php)) sehingga aplikasi tetap berjalan meski MySQL belum aktif.
+- **Filesystem / Storage Pattern:** Pengelolaan disk penyimpanan bergaya Laravel ([`config/filesystems.php`](config/filesystems.php) & [`app/helpers/Storage.php`](app/helpers/Storage.php)) yang memisahkan disk `local`, `public`, dan `private`.
+- **Frontend:** HTML5, CSS3 custom theme ([`assets/css/mochi.css`](assets/css/mochi.css)), serta Vanilla JavaScript & Web Audio API ([`assets/js/mochi.js`](assets/js/mochi.js)).
 
 ---
 
@@ -41,6 +51,10 @@ Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** den
 - **Keamanan Endpoint:** Endpoint upload API (`POST /api/menus/upload`) dan hapus file (`POST /api/menus/files/delete`) dilindungi `JwtMiddleware::authenticate(['admin'])`.
 
 ### 3. File Storage & Pencatatan Metadata Database
+- **Konfigurasi Multi-Disk ([`config/filesystems.php`](config/filesystems.php) & [`app/helpers/Storage.php`](app/helpers/Storage.php)):**
+  - Disk `public` → `storage/uploads/` (file foto menu yang dapat diakses publik melalui URL).
+  - Disk `private` → `storage/private/` (penyimpanan privat yang hanya dapat diakses lewat endpoint terproteksi JWT `/api/storage/file`).
+  - Disk `local` → `storage/app/` (penyimpanan internal aplikasi).
 - **Penyimpanan Fisik:** File disimpan pada direktori lokal `storage/uploads/menus/` dengan nama acak aman (`menu_YYYYMMDDHHIISS_<random>.<ext>`) untuk mencegah tabrakan nama file dan eksekusi skrip berbahaya.
 - **Metadata Relasional:** Informasi file dicatat pada tabel `uploaded_files` melalui [`app/models/UploadedFile.php`](app/models/UploadedFile.php) (`menu_item_id`, `uploaded_by`, `original_name`, `stored_name`, `file_path`, `mime_type`, `file_size`, `created_at`) dan otomatis memperbarui `menu_items.image_url` agar langsung tampil di halaman pelanggan.
 - **Pembersihan Aman:** Penghapusan menu di [`app/controllers/DashboardController.php`](app/controllers/DashboardController.php) maupun lewat API turut menghapus file fisik di `storage/uploads/`, sambil tetap melindungi gambar bawaan di `images/donuts/`.
@@ -95,6 +109,8 @@ Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** den
 | `POST` | `/api/menus/upload` | JWT (`admin`) | Upload foto menu (`multipart/form-data`, field `image`) |
 | `GET` | `/api/menus/files` | JWT (`admin`, `staff`) | Daftar metadata file unggahan (opsional `?menu_item_id=1`) |
 | `POST` | `/api/menus/files/delete` | JWT (`admin`) | Menghapus metadata & file fisik di `storage/uploads/menus/` |
+| `GET` | `/api/storage/file` | Publik / JWT (disk `private`) | Mengakses/menampilkan file dari disk storage (`public` / `private`) |
+| `GET` | `/api/storage/info` | JWT (`admin`, `staff`) | Melihat informasi lokasi disk & detail file di storage |
 
 ---
 
@@ -170,7 +186,8 @@ ProjectWeb/
 │   │   ├── FileStorage.php             # Validasi & penyimpanan file lokal aman
 │   │   ├── JwtHelper.php               # Encode/decode & blacklist JWT (firebase/php-jwt)
 │   │   ├── JwtMiddleware.php           # Proteksi Bearer token & role-based access
-│   │   └── Router.php
+│   │   ├── Router.php
+│   │   └── Storage.php                 # Helper multi-disk (local, public, private)
 │   ├── models/
 │   │   ├── Announcement.php
 │   │   ├── Queue.php
@@ -181,6 +198,7 @@ ProjectWeb/
 │   └── views/                          # Template tampilan MVC
 ├── config/
 │   ├── database.php                    # Koneksi PDO (MySQL + SQLite auto-fallback)
+│   ├── filesystems.php                 # Konfigurasi disk storage (local, public, private)
 │   └── jwt.php                         # Konfigurasi secret, TTL, algoritma, blacklist
 ├── database/
 │   ├── queuebites.sql                  # DDL MySQL (termasuk uploaded_files) & seed data
