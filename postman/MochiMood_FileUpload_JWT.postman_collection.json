@@ -2,8 +2,18 @@
 	"info": {
 		"_postman_id": "a7f3c8d2-5b1e-4a90-9c44-202612080001",
 		"name": "Mochi Mood / QueueBites - JWT & File Upload API",
-		"description": "Koleksi Postman untuk menguji autentikasi JWT dan fitur File Upload + File Storage pada menu donut Mochi Mood.\n\nCara pakai cepat:\n1. Jalankan server lokal: php -S localhost:8000 router.php\n2. Jalankan request '1. Login Admin (Dapatkan JWT)' — access_token otomatis tersimpan.\n3. Pada request upload, pilih file gambar (.jpg/.png/.webp <= 2MB) di Body -> form-data -> key 'image'.",
+		"description": "Koleksi Postman untuk menguji autentikasi JWT dan fitur File Upload + File Storage pada menu donut Mochi Mood.\n\nAuth sudah diatur di level Parent Collection (Bearer Token = {{access_token}}), sehingga seluruh request terlindungi otomatis memakai 'Inherit auth from parent'.\n\nCara pakai cepat:\n1. Jalankan server lokal: php -S localhost:8000 router.php\n2. Jalankan request '1. Login Admin (Dapatkan JWT)' — access_token otomatis tersimpan.\n3. Atau tempel token langsung satu kali di Parent Collection -> tab Authorization.\n4. Pada request upload, pilih file gambar (.jpg/.png/.webp <= 2MB) di Body -> form-data -> key 'image'.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{access_token}}",
+				"type": "string"
+			}
+		]
 	},
 	"variable": [
 		{
@@ -53,6 +63,9 @@
 						}
 					],
 					"request": {
+						"auth": {
+							"type": "noauth"
+						},
 						"method": "POST",
 						"header": [
 							{
@@ -99,6 +112,9 @@
 						}
 					],
 					"request": {
+						"auth": {
+							"type": "noauth"
+						},
 						"method": "POST",
 						"header": [
 							{
@@ -127,16 +143,6 @@
 				{
 					"name": "3. Cek Profil Token JWT (Me)",
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "GET",
 						"header": [],
 						"url": {
@@ -180,16 +186,6 @@
 						}
 					],
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "POST",
 						"header": [],
 						"body": {
@@ -245,16 +241,6 @@
 						}
 					],
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "POST",
 						"header": [],
 						"body": {
@@ -305,16 +291,6 @@
 				{
 					"name": "3. Daftar Semua File Unggahan",
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "GET",
 						"header": [],
 						"url": {
@@ -334,16 +310,6 @@
 				{
 					"name": "4. Filter File Berdasarkan menu_item_id",
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "GET",
 						"header": [],
 						"url": {
@@ -369,16 +335,6 @@
 				{
 					"name": "5. Hapus File Unggahan",
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "POST",
 						"header": [
 							{
@@ -408,120 +364,6 @@
 			]
 		},
 		{
-			"name": "Laravel Storage Management",
-			"item": [
-				{
-					"name": "6. Info Lokasi & Disk File",
-					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/storage/info?id={{uploaded_file_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"storage",
-								"info"
-							],
-							"query": [
-								{
-									"key": "id",
-									"value": "{{uploaded_file_id}}"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "7. Akses / Tampilkan File dari Storage",
-					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/storage/file?id={{uploaded_file_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"storage",
-								"file"
-							],
-							"query": [
-								{
-									"key": "id",
-									"value": "{{uploaded_file_id}}"
-								}
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "8. Akses File Privat (Disk Private + JWT)",
-					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{base_url}}/api/storage/file?disk=private&path=secret.txt",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"storage",
-								"file"
-							],
-							"query": [
-								{
-									"key": "disk",
-									"value": "private"
-								},
-								{
-									"key": "path",
-									"value": "secret.txt"
-								}
-							]
-						}
-					},
-					"response": []
-				}
-			]
-		},
-		{
 			"name": "Uji Negatif (Validasi & JWT)",
 			"item": [
 				{
@@ -540,6 +382,9 @@
 						}
 					],
 					"request": {
+						"auth": {
+							"type": "noauth"
+						},
 						"method": "POST",
 						"header": [],
 						"body": {
@@ -634,16 +479,6 @@
 						}
 					],
 					"request": {
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{access_token}}",
-									"type": "string"
-								}
-							]
-						},
 						"method": "POST",
 						"header": [],
 						"body": {

@@ -1,99 +1,205 @@
-# 🍩 Mochi Mood Bakery – Smart Queue Management System
+# 🍩 Mochi Mood Bakery (QueueBites) – Smart Queue Management System
 
-Aplikasi Web Sistem Manajemen Antrean Restoran & Bakery berbasis **PHP Native** dan **MySQL / SQLite Auto-Fallback**, diimplementasikan dengan presisi tinggi mengikuti desain resmi **Mochi Mood Bakery UI Collection**.
+Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** dengan dukungan **MySQL / SQLite Auto-Fallback**, **Autentikasi JWT (`firebase/php-jwt`)**, **File Upload (`multipart/form-data`)**, dan **File Storage** lokal.
 
 ---
 
-## 🎨 Tampilan & Fitur (8 Layar Sesuai Mockup UI)
+## 📌 Ringkasan Fitur Utama
 
-| No | Halaman | Berkas | Deskripsi & Fitur Utama |
+1. **Landing Page & Katalog Menu Donut** (`/`, `/menu`)
+   - Menampilkan profil *Mochi Mood*, langkah penggunaan antrean, dan daftar varian donut beserta foto dan harga dari tabel `menu_items`.
+2. **Pendaftaran & Pelacakan Antrean Real-Time** (`/queues/create`, `/queues/status`, `track.php`)
+   - Pemilihan tipe kunjungan (**Dine-In** / **Takeaway**), jumlah tamu, **Pre-Order Menu** (`queue_items`), penomoran otomatis (`A023`), estimasi waktu tunggu, serta riwayat status (`queue_history`).
+3. **Autentikasi Web (Session + CSRF) & API (JWT)** (`/login`, `/register`, `/api/auth/*`)
+   - Mendukung 3 peran pengguna: `customer`, `staff`, dan `admin` dengan hashing password `bcrypt`.
+4. **Dashboard Operasional Staff** (`/dashboard/staff`, `staff.php`)
+   - Ringkasan KPI antrean harian dan aksi operasional (*Call*, *Start Serving*, *Complete*) melalui endpoint terlindungi.
+5. **Dashboard Admin & Pengelolaan Foto Menu** (`/dashboard/admin`, `admin.php`)
+   - Pengelolaan profil/status operasional toko, riwayat antrean, serta tambah/hapus menu donut lengkap dengan **upload foto menu** dan preview thumbnail.
+6. **Master UI Showcase** (`showcase.php`)
+   - Tampilan panorama seluruh 8 layar UI mockup dalam satu halaman.
+
+---
+
+## 🧩 Penerapan Topik Lanjutan
+
+### 1. Autentikasi JWT (JSON Web Token)
+- **Library:** `firebase/php-jwt` (`^7.2`) melalui Composer ([`composer.json`](composer.json)).
+- **Komponen:**
+  - [`config/jwt.php`](config/jwt.php): konfigurasi secret key, algoritma `HS256`, TTL token (`3600` detik), issuer, dan direktori blacklist.
+  - [`app/helpers/JwtHelper.php`](app/helpers/JwtHelper.php): pembuatan token (`generateToken`), validasi signature & masa berlaku (`validateToken`), ekstraksi header `Authorization: Bearer <token>`, serta invalidasi token saat logout (`storage/jwt_blacklist/`).
+  - [`app/helpers/JwtMiddleware.php`](app/helpers/JwtMiddleware.php): proteksi endpoint API dan pengecekan role (`authenticate(['admin'])`, `authenticateOrSession()`).
+  - [`app/controllers/JwtAuthController.php`](app/controllers/JwtAuthController.php): endpoint login, register, cek profil token (`/api/auth/me`), refresh token, logout, serta API antrean & ringkasan admin.
+
+### 2. File Upload (`multipart/form-data`)
+- **Fitur yang Diintegrasikan:** Upload foto varian menu donut pada `menu_items` (terhubung ke form Admin Dashboard di [`app/views/dashboard/admin.php`](app/views/dashboard/admin.php) dan API [`app/controllers/UploadController.php`](app/controllers/UploadController.php)).
+- **Validasi Upload ([`app/helpers/FileStorage.php`](app/helpers/FileStorage.php)):**
+  - Memastikan file benar-benar tersedia (`UPLOAD_ERR_OK` dan ukuran `> 0` byte).
+  - Membatasi ekstensi yang diizinkan: `jpg`, `jpeg`, `png`, `webp`.
+  - Memeriksa **MIME type asli** dengan `finfo_file()` / `getimagesize()` (`image/jpeg`, `image/png`, `image/webp`) serta mencocokkannya dengan ekstensi file.
+  - Membatasi ukuran maksimal file sebesar **2 MB** (`2.097.152` byte).
+- **Keamanan Endpoint:** Endpoint upload API (`POST /api/menus/upload`) dan hapus file (`POST /api/menus/files/delete`) dilindungi `JwtMiddleware::authenticate(['admin'])`.
+
+### 3. File Storage & Pencatatan Metadata Database
+- **Penyimpanan Fisik:** File disimpan pada direktori lokal `storage/uploads/menus/` dengan nama acak aman (`menu_YYYYMMDDHHIISS_<random>.<ext>`) untuk mencegah tabrakan nama file dan eksekusi skrip berbahaya.
+- **Metadata Relasional:** Informasi file dicatat pada tabel `uploaded_files` melalui [`app/models/UploadedFile.php`](app/models/UploadedFile.php) (`menu_item_id`, `uploaded_by`, `original_name`, `stored_name`, `file_path`, `mime_type`, `file_size`, `created_at`) dan otomatis memperbarui `menu_items.image_url` agar langsung tampil di halaman pelanggan.
+- **Pembersihan Aman:** Penghapusan menu di [`app/controllers/DashboardController.php`](app/controllers/DashboardController.php) maupun lewat API turut menghapus file fisik di `storage/uploads/`, sambil tetap melindungi gambar bawaan di `images/donuts/`.
+
+---
+
+## 🖼️ Tampilan Aplikasi (Screenshot)
+
+### A. Tampilan Website (UI)
+
+| Fitur / Halaman | Preview |
+|---|---|
+| **1. Landing Page** (`/`) | ![Landing Page](docs/screenshots/01-landing-page.jpg) |
+| **2. Cafe & Menu Donut** (`/menu`) | ![Cafe & Menu Donut](docs/screenshots/02-menu-donut.jpg) |
+| **3. Login Pengguna** (`/login`) | ![Login Pengguna](docs/screenshots/03-login.png) |
+| **4. Ambil Antrean** (`/queues/create`) | ![Ambil Antrean](docs/screenshots/04-ambil-antrean.png) |
+| **5. Pre-Order Menu Antrean** (`/queues/create`) | ![Pre-Order Menu](docs/screenshots/05-preorder-menu.png) |
+| **6. Status & Tiket Antrean** (`/queues/status`) | ![Status Antrean](docs/screenshots/06-status-antrean.png) |
+
+### B. Pengujian API (JWT, File Upload & File Storage di Postman)
+
+| Skenario Pengujian | Status | Preview |
+|---|---|---|
+| **1. Login Admin (Generate JWT)** | `200 OK` | ![Login Admin JWT](docs/screenshots/07-postman-login-admin.jpg) |
+| **2. Login Customer** | `200 OK` | ![Login Customer JWT](docs/screenshots/08-postman-login-customer.jpg) |
+| **3. Cek Profil Token (`/api/auth/me`)** | `200 OK` | ![Cek Profil JWT](docs/screenshots/09-postman-auth-me.jpg) |
+| **4. Upload Foto ke Menu yang Ada** | `201 Created` | ![Upload Menu Existing](docs/screenshots/10-postman-upload-existing.jpg) |
+| **5. Buat Menu Baru + Upload Foto** | `201 Created` | ![Upload Menu Baru](docs/screenshots/11-postman-upload-new-menu.jpg) |
+| **6. Daftar Semua File Unggahan** | `200 OK` | ![List Uploaded Files](docs/screenshots/12-postman-list-files.jpg) |
+| **7. Filter File per `menu_item_id`** | `200 OK` | ![Filter Uploaded Files](docs/screenshots/13-postman-filter-files.jpg) |
+| **8. Hapus File Unggahan** | `200 OK` | ![Delete Uploaded File](docs/screenshots/14-postman-delete-file.jpg) |
+| **9. Uji Negatif: Tanpa Token JWT** | `401 Unauthorized` | ![Tanpa Token 401](docs/screenshots/15-postman-no-token-401.jpg) |
+| **10. Uji Negatif: Token Role Customer** | `403 Forbidden` | ![Role Customer 403](docs/screenshots/16-postman-customer-role-403.jpg) |
+| **11. Uji Negatif: Tanpa File Gambar** | `400 Bad Request` | ![Tanpa File 400](docs/screenshots/17-postman-no-file-400.jpg) |
+
+---
+
+## 🔌 Daftar Endpoint API (JWT & File Upload)
+
+| Method | Endpoint | Auth / Role | Deskripsi |
 |---|---|---|---|
-| 1 | **Landing Page** | [`index.php`](file:///d:/pemweb/ProjectWeb/index.php) | Tampilan Desktop resmi Mochi Mood, Navbar, Hero Section *"A Little Mochi, A Lot of Happiness ♡"*, 3-Step How It Works, Our Favorite Menu (Matcha, Choco, Berry, Lotus), dan Why Mochi Mood container. |
-| 2 | **Mobile Login** | [`login.php`](file:///d:/pemweb/ProjectWeb/login.php) | Form *"Welcome back!"*, input Email & Password dengan tombol intip mata, login cepat 1-klik untuk Customer, Staff, & Admin. |
-| 3 | **Mobile Register** | [`register.php`](file:///d:/pemweb/ProjectWeb/register.php) | Form *"Create Your Account"*, input Nama Lengkap, Email, Telepon, Password, & Konfirmasi Password. |
-| 4 | **Join Waiting List** | [`queue.php`](file:///d:/pemweb/ProjectWeb/queue.php) | Pemesanan antrean mobile dengan toggle `[ Dine-In ]` / `[ Takeaway ]`, Nama, Telepon, dan Jumlah Tamu. |
-| 5 | **Your Queue Number** | [`ticket.php`](file:///d:/pemweb/ProjectWeb/ticket.php) | Tiket konfirmasi antrean menampilkan kode antrean **A023**, badge *Dine-In • 2 People*, 3 kartu statistik (Posisi #5, Estimasi ≈ 10 min, Status Waiting), dan tombol ke Live Tracker. |
-| 6 | **Track My Queue** | [`track.php`](file:///d:/pemweb/ProjectWeb/track.php) | Radar live antrean bertema Dark Forest Green, animasi gauge lingkaran **A023 (#3 in Queue)**, banner *🔔 Almost Your Turn!*, dan bel audio kristal ceria Web Audio API saat antrean dipanggil. |
-| 7 | **Staff Dashboard** | [`staff.php`](file:///d:/pemweb/ProjectWeb/staff.php) | Dashboard operasional staf: 3 KPI ringkasan (Total 12, In Service 3, Waiting 9), tabel antrean lengkap dengan tombol *Call*, *Start Serving*, dan *Complete*. |
-| 8 | **Admin Dashboard** | [`admin.php`](file:///d:/pemweb/ProjectWeb/admin.php) | Dashboard manajerial admin: Sidebar hijau gelap, 4 KPI (Total 125, Dine-In 57, Takeaway 67, Restoran 1), kelola restoran, riwayat waiting list, dan broadcast pengumuman. |
-| ✨ | **Master UI Showcase** | [`showcase.php`](file:///d:/pemweb/ProjectWeb/showcase.php) | **Tampilan Panorama Koleksi UI Lengkap** menyandingkan seluruh 8 layar sekaligus dalam frame mock device interaktif persis seperti gambar yang Anda kirimkan! |
+| `POST` | `/api/auth/login` | Publik | Login email & password, mengembalikan `access_token` JWT |
+| `POST` | `/api/auth/register` | Publik | Registrasi akun customer baru & mengembalikan JWT |
+| `GET` | `/api/auth/me` | JWT (Semua) | Memvalidasi token aktif & melihat profil pengguna |
+| `POST` | `/api/auth/refresh` | JWT (Semua) | Memperbarui token JWT dan merevoke token lama |
+| `POST` | `/api/auth/logout` | JWT (Semua) | Memasukkan token ke blacklist |
+| `GET` | `/api/queues` | JWT (Semua) | Melihat antrean milik user / semua antrean (staff/admin) |
+| `POST` | `/api/queues` | JWT (Semua) | Membuat antrean baru atas nama user JWT |
+| `POST` | `/api/queues/cancel` | JWT (Pemilik/Staff/Admin) | Membatalkan antrean |
+| `POST` | `/api/queue/action` | JWT / Session (`staff`, `admin`) | Memanggil, melayani, atau menyelesaikan antrean |
+| `GET` | `/api/admin/dashboard` | JWT (`admin`, `staff`) | Ringkasan statistik antrean dashboard |
+| `POST` | `/api/menus/upload` | JWT (`admin`) | Upload foto menu (`multipart/form-data`, field `image`) |
+| `GET` | `/api/menus/files` | JWT (`admin`, `staff`) | Daftar metadata file unggahan (opsional `?menu_item_id=1`) |
+| `POST` | `/api/menus/files/delete` | JWT (`admin`) | Menghapus metadata & file fisik di `storage/uploads/menus/` |
 
 ---
 
-## 🚀 Panduan Menjalankan Aplikasi
+## 🚀 Cara Menjalankan Aplikasi
 
-### Opsi 1: Menjalankan Cepat (PHP Built-in Server)
-Cukup buka terminal di folder proyek dan jalankan:
-```bash
-php -S localhost:8000
-```
-Lalu buka browser Anda:
-- **Koleksi Lengkap (Mirip Screenshot)**: [http://localhost:8000/showcase.php](http://localhost:8000/showcase.php)
-- **Landing Page**: [http://localhost:8000/index.php](http://localhost:8000/index.php)
-- **Staff Dashboard**: [http://localhost:8000/staff.php](http://localhost:8000/staff.php)
-- **Admin Dashboard**: [http://localhost:8000/admin.php](http://localhost:8000/admin.php)
-- **Live Queue Radar (A023)**: [http://localhost:8000/track.php?number=A023](http://localhost:8000/track.php?number=A023)
+### Prasyarat
+- PHP 8.1+ (ekstensi `pdo_mysql` / `pdo_sqlite`, `fileinfo`, `gd`)
+- Composer (untuk menginstal `firebase/php-jwt`)
+- MySQL (opsional via XAMPP/Laragon; jika tidak aktif, aplikasi otomatis menggunakan SQLite lokal di `database/queuebites.sqlite`)
 
-> **Catatan Resiliensi**: Jika MySQL di XAMPP belum dinyalakan, sistem otomatis menggunakan SQLite lokal (`database/queuebites.sqlite`) sehingga aplikasi **langsung bekerja 100% tanpa error koneksi database**.
+### Langkah Instalasi & Menjalankan (PHP Built-in Server)
+1. **Install dependensi Composer:**
+   ```powershell
+   composer install
+   ```
+2. **Jalankan server dengan Front Controller Router:**
+   ```powershell
+   php -S localhost:8000 router.php
+   ```
+3. **Buka di browser:**
+   - Landing Page: `http://localhost:8000/`
+   - Cafe & Menu: `http://localhost:8000/menu`
+   - Ambil Antrean: `http://localhost:8000/queues/create`
+   - Staff Dashboard: `http://localhost:8000/dashboard/staff`
+   - Admin Dashboard: `http://localhost:8000/dashboard/admin`
+   - Master UI Showcase *(jalankan `php -S localhost:8000` tanpa `router.php`)*: `http://localhost:8000/showcase.php`
+
+### Menggunakan XAMPP / Laragon
+1. Jalankan **Apache** dan **MySQL**.
+2. Buat database `queuebites` (atau impor [`database/queuebites.sql`](database/queuebites.sql) via phpMyAdmin / HeidiSQL).
+3. Jalankan `composer install` di folder proyek.
+4. Letakkan proyek di `C:\xampp\htdocs\ProjectWeb` atau `C:\laragon\www\ProjectWeb`, lalu akses `http://localhost/ProjectWeb/`.
 
 ---
 
-### Opsi 2: Menggunakan XAMPP (Apache & MySQL)
-1. Buka **XAMPP Control Panel** dan klik **Start** pada Apache dan MySQL.
-2. Buka phpMyAdmin di `http://localhost/phpmyadmin`.
-3. Buat database baru bernama `queuebites` (atau langsung ke tab **Import**).
-4. Impor file `database/queuebites.sql`.
-5. Salin / letakkan folder proyek ini di `C:\xampp\htdocs\ProjectWeb`.
-6. Akses di browser: `http://localhost/ProjectWeb/showcase.php`.
+## 🧪 Pengujian API dengan Postman
+
+Koleksi Postman siap pakai tersedia di [`postman/MochiMood_FileUpload_JWT.postman_collection.json`](postman/MochiMood_FileUpload_JWT.postman_collection.json).
+
+1. Import file koleksi tersebut ke **Postman**.
+2. Jalankan **`Auth (JWT) → 1. Login Admin (Dapatkan JWT)`** (`admin@mochimood.com` / `admin123`) — `access_token` otomatis tersimpan ke variabel koleksi.
+3. Buka **`File Upload & Storage (Menu Donut) → 1. Upload Foto untuk Menu yang Sudah Ada`**:
+   - Pada tab **Body → form-data**, isi `menu_item_id = 1` dan pilih gambar (`.jpg`/`.png`/`.webp` ≤ 2 MB) pada field **`image`**.
+   - Klik **Send** → status `201 Created`, lalu akses `file.url` di browser.
+4. Uji juga folder **Uji Negatif** untuk memverifikasi penolakan tanpa token (`401`), role non-admin (`403`), dan upload tanpa file (`400`).
 
 ---
 
 ## 🔑 Akun Pengujian (Seed Data)
-- **Customer**: `budi@gmail.com` | Password: `user123`
-- **Staff**: `staff@mochimood.com` | Password: `staff123`
-- **Admin**: `admin@mochimood.com` | Password: `admin123`
+- **Admin:** `admin@mochimood.com` | Password: `admin123`
+- **Staff:** `staff@mochimood.com` | Password: `staff123`
+- **Customer:** `budi@gmail.com` | Password: `user123`
 
 ---
 
 ## 📁 Struktur Berkas Proyek
 
-```
+```text
 ProjectWeb/
-├── assets/
-│   ├── css/
-│   │   └── mochi.css             # Desain tema Mochi Mood, palet warna, tipografi, phone shell
-│   └── js/
-│       └── mochi.js              # Synthesizer audio chime Web Audio API, live polling status
 ├── app/
+│   ├── controllers/
+│   │   ├── AuthController.php
+│   │   ├── BaseController.php
+│   │   ├── DashboardController.php
+│   │   ├── HomeController.php
+│   │   ├── JwtAuthController.php       # Endpoint login/register/refresh/logout JWT & API
+│   │   ├── QueueController.php
+│   │   ├── RestaurantController.php
+│   │   └── UploadController.php        # Endpoint upload, list, dan hapus foto menu
 │   ├── helpers/
-│   │   └── Auth.php              # Pengelola sesi autentikasi pengguna
-│   └── models/
-│       ├── Announcement.php      # Model pengumuman dan broadcast banner
-│       ├── Queue.php             # Model antrean, penomoran A023, estimasi waktu & posisi
-│       ├── QueueHistory.php      # Model audit jejak status antrean
-│       ├── Restaurant.php        # Model informasi dan operasional bakery
-│       └── User.php              # Model data pengguna & verifikasi password
+│   │   ├── Auth.php
+│   │   ├── Csrf.php
+│   │   ├── FileStorage.php             # Validasi & penyimpanan file lokal aman
+│   │   ├── JwtHelper.php               # Encode/decode & blacklist JWT (firebase/php-jwt)
+│   │   ├── JwtMiddleware.php           # Proteksi Bearer token & role-based access
+│   │   └── Router.php
+│   ├── models/
+│   │   ├── Announcement.php
+│   │   ├── Queue.php
+│   │   ├── QueueHistory.php
+│   │   ├── Restaurant.php
+│   │   ├── UploadedFile.php            # Model metadata file di tabel uploaded_files
+│   │   └── User.php
+│   └── views/                          # Template tampilan MVC
 ├── config/
-│   └── database.php              # Koneksi PDO pintar (MySQL + SQLite Fallback)
+│   ├── database.php                    # Koneksi PDO (MySQL + SQLite auto-fallback)
+│   └── jwt.php                         # Konfigurasi secret, TTL, algoritma, blacklist
 ├── database/
-│   ├── queuebites.sql            # Skrip DDL MySQL & seed data Mochi Mood
-│   └── queuebites.sqlite         # Database SQLite lokal self-contained
-├── includes/
-│   ├── demo_bar.php              # Navigator switcher cepat di bagian atas halaman
-│   ├── header.php                # Template header HTML bersama
-│   └── footer.php                # Template footer HTML bersama
-├── api/
-│   ├── queue_action.php          # Endpoint API untuk Call, Serve, Complete antrean
-│   └── queue_status.php          # Endpoint API polling status posisi real-time
-├── index.php                     # [Screen 1] Landing Page (Desktop)
-├── login.php                     # [Screen 2] Welcome Back! (Mobile Login)
-├── register.php                  # [Screen 3] Create Your Account (Mobile Register)
-├── queue.php                     # [Screen 4] Join Waiting List (Mobile Booking)
-├── ticket.php                    # [Screen 5] Your Queue Number (Ticket Confirmation A023)
-├── track.php                     # [Screen 6] Track My Queue (Dark Live Radar Tracker)
-├── staff.php                     # [Screen 7] Staff Dashboard
-├── admin.php                     # [Screen 8] Admin Dashboard
-├── showcase.php                  # [Master View] UI Collection Panorama (Semua 8 Layar)
-├── test_run.php                  # Skrip unit test pengujian Model & Database
-└── README.md                     # Dokumentasi proyek
+│   ├── queuebites.sql                  # DDL MySQL (termasuk uploaded_files) & seed data
+│   └── queuebites.sqlite               # Database SQLite fallback
+├── docs/
+│   └── screenshots/                    # Screenshot tampilan aplikasi untuk README
+├── images/donuts/                      # Aset gambar bawaan menu donut
+├── postman/
+│   └── MochiMood_FileUpload_JWT.postman_collection.json
+├── public/
+│   └── index.php                       # Front controller MVC
+├── routes/
+│   └── web.php                         # Definisi rute web & API
+├── storage/
+│   ├── jwt_blacklist/                  # Penyimpanan token yang telah logout
+│   ├── sessions/                       # Session runtime PHP
+│   └── uploads/menus/                  # Penyimpanan fisik hasil upload foto menu
+├── composer.json
+├── index.php
+├── router.php
+└── README.md
 ```
