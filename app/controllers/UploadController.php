@@ -201,7 +201,17 @@ class UploadController extends BaseController
             return;
         }
 
-        $deletedFromDisk = FileStorage::delete((string)$file['file_path']);
+        // Cek apakah file fisik masih digunakan oleh record lain sebelum menghapus dari disk
+        $isUsedElsewhere = false;
+        $allFiles = $this->uploadedFileModel->getAll();
+        foreach ($allFiles as $other) {
+            if ((int)$other['id'] !== $fileId && ($other['file_path'] ?? '') === $file['file_path']) {
+                $isUsedElsewhere = true;
+                break;
+            }
+        }
+
+        $deletedFromDisk = $isUsedElsewhere ? false : FileStorage::delete((string)$file['file_path']);
         $this->uploadedFileModel->delete($fileId);
 
         // Jika menu masih menunjuk ke file yang baru dihapus, arahkan ke gambar default aman
@@ -217,6 +227,116 @@ class UploadController extends BaseController
             'message'           => 'File berhasil dihapus dari sistem.',
             'deleted_file_id'   => $fileId,
             'deleted_from_disk' => $deletedFromDisk,
+        ], 200);
+    }
+
+    /**
+     * GET /api/storage/file?id=1 atau ?disk=private&path=...
+     * Mengakses atau menampilkan file dari Storage.
+     * File pada disk 'private' wajib terautentikasi JWT.
+     */
+    public function serveFile(): void
+    {
+        $fileId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $diskName = trim((string)($_GET['disk'] ?? 'public'));
+        $relPath  = trim((string)($_GET['path'] ?? ''));
+        $fileRecord = null;
+
+        if ($fileId > 0) {
+            $fileRecord = $this->uploadedFileModel->getById($fileId);
+            if (!$fileRecord) {
+                $this->json(['success' => false, 'status' => 404, 'message' => 'File tidak ditemukan.'], 404);
+                return;
+            }
+            $fullRel = ltrim(str_replace('\\', '/', (string)$fileRecord['file_path']), '/');
+            if (strpos($fullRel, 'storage/private/') === 0) {
+                $diskName = 'private';
+                $relPath  = substr($fullRel, strlen('storage/private/'));
+            } elseif (strpos($fullRel, 'storage/uploads/') === 0) {
+                $diskName = 'public';
+                $relPath  = substr($fullRel, strlen('storage/uploads/'));
+            }
+        }
+
+        if ($relPath === '') {
+            $this->json(['success' => false, 'status' => 400, 'message' => 'Parameter path atau id file wajib diisi.'], 400);
+            return;
+        }
+
+        try {
+            $disk = Storage::disk($diskName);
+        } catch (InvalidArgumentException $e) {
+            $this->json(['success' => false, 'status' => 400, 'message' => $e->getMessage()], 400);
+            return;
+        }
+
+        // Proteksi hak akses untuk disk private menggunakan JWT
+        if ($disk->getVisibility() === 'private') {
+            $auth = JwtMiddleware::authenticate(['admin', 'staff', 'customer']);
+            $user = $auth['user'];
+            if ($user['role'] === 'customer' && $fileRecord && (int)$fileRecord['uploaded_by'] !== (int)$user['id']) {
+                $this->json(['success' => false, 'status' => 403, 'message' => 'Anda tidak memiliki hak akses ke file privat ini.'], 403);
+                return;
+            }
+        }
+
+        if (!$disk->exists($relPath)) {
+            $this->json(['success' => false, 'status' => 404, 'message' => 'File fisik tidak ditemukan di storage.'], 404);
+            return;
+        }
+
+        $mime = $disk->mimeType($relPath) ?? 'application/octet-stream';
+        $size = $disk->size($relPath);
+
+        if (!headers_sent()) {
+            header('Content-Type: ' . $mime);
+            header('Content-Length: ' . $size);
+            header('Content-Disposition: inline; filename="' . basename($relPath) . '"');
+        }
+        echo $disk->get($relPath);
+        if (!defined('TESTING_MODE')) {
+            exit;
+        }
+    }
+
+    /**
+     * GET /api/storage/info?id=1 (Dilindungi JWT Role: admin atau staff)
+     * Mengambil informasi lokasi file, disk, visibilitas, dan URL akses.
+     */
+    public function fileInfo(): void
+    {
+        JwtMiddleware::authenticate(['admin', 'staff']);
+
+        $fileId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        if ($fileId <= 0) {
+            $this->json(['success' => false, 'status' => 422, 'message' => 'Parameter id file wajib diisi.'], 422);
+            return;
+        }
+
+        $file = $this->uploadedFileModel->getById($fileId);
+        if (!$file) {
+            $this->json(['success' => false, 'status' => 404, 'message' => 'Metadata file tidak ditemukan.'], 404);
+            return;
+        }
+
+        $fullRel = ltrim(str_replace('\\', '/', (string)$file['file_path']), '/');
+        $diskName = strpos($fullRel, 'storage/private/') === 0 ? 'private' : 'public';
+        $relPath  = $diskName === 'private'
+            ? substr($fullRel, strlen('storage/private/'))
+            : substr($fullRel, strlen('storage/uploads/'));
+
+        $disk = Storage::disk($diskName);
+
+        $this->json([
+            'success'    => true,
+            'file_id'    => $fileId,
+            'disk'       => $diskName,
+            'visibility' => $disk->getVisibility(),
+            'exists'     => $disk->exists($relPath),
+            'full_path'  => $disk->path($relPath),
+            'url'        => $this->buildPublicUrl((string)$file['file_path']),
+            'size_bytes' => $disk->size($relPath),
+            'mime_type'  => $disk->mimeType($relPath) ?? $file['mime_type'],
         ], 200);
     }
 
