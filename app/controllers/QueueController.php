@@ -15,6 +15,7 @@ require_once __DIR__ . '/../models/Restaurant.php';
 require_once __DIR__ . '/../models/QueueHistory.php';
 require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/Csrf.php';
+require_once __DIR__ . '/../helpers/JwtMiddleware.php';
 
 class QueueController extends BaseController
 {
@@ -345,8 +346,8 @@ class QueueController extends BaseController
      */
     public function cancel(): void
     {
-        Auth::start();
-        $user = Auth::user();
+        $authCtx = JwtMiddleware::authenticateOrSession([], true);
+        $user = $authCtx['user'];
 
         $input = $this->getRequestData();
         $queueId = isset($input['queue_id']) ? (int)$input['queue_id'] : 0;
@@ -362,9 +363,12 @@ class QueueController extends BaseController
             return;
         }
 
-        // Pemeriksaan Otorisasi Hak Milik:
-        // Jika bukan admin dan bukan staff, pastikan antrean ini adalah milik user yang login
-        if ($user && !in_array($user['role'], ['admin', 'staff'], true)) {
+        if ($authCtx['mode'] === 'guest_queue') {
+            if ($queueId !== (int)$authCtx['active_queue_id']) {
+                $this->respondError('Anda tidak memiliki otorisasi untuk membatalkan antrean milik orang lain.', 403);
+                return;
+            }
+        } elseif ($user && !in_array($user['role'], ['admin', 'staff'], true)) {
             if ((int)$queue['user_id'] !== (int)$user['id']) {
                 $this->respondError('Anda tidak memiliki otorisasi untuk membatalkan antrean milik orang lain.', 403);
                 return;

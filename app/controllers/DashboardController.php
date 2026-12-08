@@ -15,6 +15,7 @@ require_once __DIR__ . '/../models/Restaurant.php';
 require_once __DIR__ . '/../models/QueueHistory.php';
 require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/Csrf.php';
+require_once __DIR__ . '/../helpers/JwtMiddleware.php';
 require_once __DIR__ . '/../../config/database.php';
 
 class DashboardController extends BaseController
@@ -139,6 +140,9 @@ class DashboardController extends BaseController
         if (!headers_sent()) {
             header('Content-Type: application/json; charset=utf-8');
         }
+
+        // Lindungi endpoint aksi petugas dengan JWT Bearer Token atau Sesi Staff/Admin aktif
+        JwtMiddleware::authenticateOrSession(['staff', 'admin']);
 
         $input = $this->getRequestData();
         $action  = trim($input['action'] ?? '');

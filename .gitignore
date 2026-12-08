@@ -17,3 +17,8 @@ Desktop.ini
 *.log
 error_log
 
+# Composer dependencies & runtime storage
+/vendor/
+/storage/jwt_blacklist/
+/storage/sessions/sess_*
+

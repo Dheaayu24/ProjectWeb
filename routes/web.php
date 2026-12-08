@@ -16,6 +16,7 @@ require_once dirname(__DIR__) . '/app/controllers/AuthController.php';
 require_once dirname(__DIR__) . '/app/controllers/RestaurantController.php';
 require_once dirname(__DIR__) . '/app/controllers/QueueController.php';
 require_once dirname(__DIR__) . '/app/controllers/DashboardController.php';
+require_once dirname(__DIR__) . '/app/controllers/JwtAuthController.php';
 
 // Inisialisasi Router jika belum ada
 if (!isset($router) || !($router instanceof Router)) {
@@ -61,6 +62,12 @@ $router->get('/auth/quick-login', [AuthController::class, 'quickLogin']);
 $router->get('/logout', [AuthController::class, 'logout']);
 $router->get('/auth/logout', [AuthController::class, 'logout']);
 
+// 6. API Autentikasi JWT & Endpoint API Terlindungi (GET)
+$router->get('/api/auth/me', [JwtAuthController::class, 'me']);
+$router->get('/api/auth/validate', [JwtAuthController::class, 'me']);
+$router->get('/api/queues', [JwtAuthController::class, 'myQueues']);
+$router->get('/api/admin/dashboard', [JwtAuthController::class, 'adminSummary']);
+
 
 // ============================================================================
 // B. POST ROUTES (Mengubah Data / Mutasi / Autentikasi Form)
@@ -89,5 +96,13 @@ $router->post('/dashboard/admin/store-update', [DashboardController::class, 'sto
 $router->post('/dashboard/admin/donut-add', [DashboardController::class, 'donutAdd']);
 $router->post('/dashboard/admin/donut-delete', [DashboardController::class, 'donutDelete']);
 $router->post('/dashboard/admin/queue-delete', [DashboardController::class, 'queueDelete']);
+
+// 5. API Autentikasi JWT & Endpoint API Terlindungi (POST)
+$router->post('/api/auth/login', [JwtAuthController::class, 'login']);
+$router->post('/api/auth/register', [JwtAuthController::class, 'register']);
+$router->post('/api/auth/logout', [JwtAuthController::class, 'logout']);
+$router->post('/api/auth/refresh', [JwtAuthController::class, 'refresh']);
+$router->post('/api/queues', [JwtAuthController::class, 'createQueue']);
+$router->post('/api/queues/cancel', [JwtAuthController::class, 'cancelQueue']);
 
 return $router;
