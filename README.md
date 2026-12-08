@@ -49,6 +49,8 @@ Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** den
 
 ## 🖼️ Tampilan Aplikasi (Screenshot)
 
+### A. Tampilan Website (UI)
+
 | Fitur / Halaman | Preview |
 |---|---|
 | **1. Landing Page** (`/`) | ![Landing Page](docs/screenshots/01-landing-page.jpg) |
@@ -57,6 +59,22 @@ Aplikasi web manajemen antrean restoran & bakery berbasis **PHP Native MVC** den
 | **4. Ambil Antrean** (`/queues/create`) | ![Ambil Antrean](docs/screenshots/04-ambil-antrean.png) |
 | **5. Pre-Order Menu Antrean** (`/queues/create`) | ![Pre-Order Menu](docs/screenshots/05-preorder-menu.png) |
 | **6. Status & Tiket Antrean** (`/queues/status`) | ![Status Antrean](docs/screenshots/06-status-antrean.png) |
+
+### B. Pengujian API (JWT, File Upload & File Storage di Postman)
+
+| Skenario Pengujian | Status | Preview |
+|---|---|---|
+| **1. Login Admin (Generate JWT)** | `200 OK` | ![Login Admin JWT](docs/screenshots/07-postman-login-admin.jpg) |
+| **2. Login Customer** | `200 OK` | ![Login Customer JWT](docs/screenshots/08-postman-login-customer.jpg) |
+| **3. Cek Profil Token (`/api/auth/me`)** | `200 OK` | ![Cek Profil JWT](docs/screenshots/09-postman-auth-me.jpg) |
+| **4. Upload Foto ke Menu yang Ada** | `201 Created` | ![Upload Menu Existing](docs/screenshots/10-postman-upload-existing.jpg) |
+| **5. Buat Menu Baru + Upload Foto** | `201 Created` | ![Upload Menu Baru](docs/screenshots/11-postman-upload-new-menu.jpg) |
+| **6. Daftar Semua File Unggahan** | `200 OK` | ![List Uploaded Files](docs/screenshots/12-postman-list-files.jpg) |
+| **7. Filter File per `menu_item_id`** | `200 OK` | ![Filter Uploaded Files](docs/screenshots/13-postman-filter-files.jpg) |
+| **8. Hapus File Unggahan** | `200 OK` | ![Delete Uploaded File](docs/screenshots/14-postman-delete-file.jpg) |
+| **9. Uji Negatif: Tanpa Token JWT** | `401 Unauthorized` | ![Tanpa Token 401](docs/screenshots/15-postman-no-token-401.jpg) |
+| **10. Uji Negatif: Token Role Customer** | `403 Forbidden` | ![Role Customer 403](docs/screenshots/16-postman-customer-role-403.jpg) |
+| **11. Uji Negatif: Tanpa File Gambar** | `400 Bad Request` | ![Tanpa File 400](docs/screenshots/17-postman-no-file-400.jpg) |
 
 ---
 
