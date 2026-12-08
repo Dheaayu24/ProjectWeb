@@ -17,6 +17,7 @@ require_once dirname(__DIR__) . '/app/controllers/RestaurantController.php';
 require_once dirname(__DIR__) . '/app/controllers/QueueController.php';
 require_once dirname(__DIR__) . '/app/controllers/DashboardController.php';
 require_once dirname(__DIR__) . '/app/controllers/JwtAuthController.php';
+require_once dirname(__DIR__) . '/app/controllers/UploadController.php';
 
 // Inisialisasi Router jika belum ada
 if (!isset($router) || !($router instanceof Router)) {
@@ -67,6 +68,7 @@ $router->get('/api/auth/me', [JwtAuthController::class, 'me']);
 $router->get('/api/auth/validate', [JwtAuthController::class, 'me']);
 $router->get('/api/queues', [JwtAuthController::class, 'myQueues']);
 $router->get('/api/admin/dashboard', [JwtAuthController::class, 'adminSummary']);
+$router->get('/api/menus/files', [UploadController::class, 'listMenuFiles']);
 
 
 // ============================================================================
@@ -104,5 +106,7 @@ $router->post('/api/auth/logout', [JwtAuthController::class, 'logout']);
 $router->post('/api/auth/refresh', [JwtAuthController::class, 'refresh']);
 $router->post('/api/queues', [JwtAuthController::class, 'createQueue']);
 $router->post('/api/queues/cancel', [JwtAuthController::class, 'cancelQueue']);
+$router->post('/api/menus/upload', [UploadController::class, 'uploadMenuImage']);
+$router->post('/api/menus/files/delete', [UploadController::class, 'deleteMenuFile']);
 
 return $router;

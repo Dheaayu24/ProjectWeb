@@ -15,7 +15,9 @@ require_once __DIR__ . '/../models/Restaurant.php';
 require_once __DIR__ . '/../models/QueueHistory.php';
 require_once __DIR__ . '/../helpers/Auth.php';
 require_once __DIR__ . '/../helpers/Csrf.php';
+require_once __DIR__ . '/../helpers/FileStorage.php';
 require_once __DIR__ . '/../helpers/JwtMiddleware.php';
+require_once __DIR__ . '/../models/UploadedFile.php';
 require_once __DIR__ . '/../../config/database.php';
 
 class DashboardController extends BaseController
@@ -228,6 +230,17 @@ class DashboardController extends BaseController
             return;
         }
 
+        $uploadedMeta = null;
+        if (isset($_FILES['donut_image_file']) && (int)($_FILES['donut_image_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            try {
+                $uploadedMeta = FileStorage::storeImage($_FILES['donut_image_file'], 'menus', FileStorage::DEFAULT_MAX_SIZE, 'menu');
+                $img = $uploadedMeta['file_path'];
+            } catch (FileStorageException $e) {
+                $this->redirect('index.php?url=dashboard/admin&err=' . urlencode($e->getMessage()));
+                return;
+            }
+        }
+
         try {
             $db = Database::getConnection();
             $stmt = $db->prepare("INSERT INTO menu_items (restaurant_id, name, description, price, image_url) VALUES (1, :name, :desc, :price, :img)");
@@ -238,8 +251,25 @@ class DashboardController extends BaseController
                 ':img'   => $img,
             ]);
 
+            if ($uploadedMeta !== null) {
+                $menuItemId = (int)$db->lastInsertId();
+                $uploadedFileModel = new UploadedFile($db);
+                $uploadedFileModel->create([
+                    'menu_item_id'  => $menuItemId,
+                    'uploaded_by'   => Auth::id(),
+                    'original_name' => $uploadedMeta['original_name'],
+                    'stored_name'   => $uploadedMeta['stored_name'],
+                    'file_path'     => $uploadedMeta['file_path'],
+                    'mime_type'     => $uploadedMeta['mime_type'],
+                    'file_size'     => $uploadedMeta['file_size'],
+                ]);
+            }
+
             $this->redirect('index.php?url=dashboard/admin&msg=' . urlencode('Menu baru berhasil ditambahkan!'));
         } catch (Throwable $e) {
+            if ($uploadedMeta !== null) {
+                FileStorage::delete($uploadedMeta['file_path']);
+            }
             $this->redirect('index.php?url=dashboard/admin&err=' . urlencode($e->getMessage()));
         }
     }
@@ -251,11 +281,28 @@ class DashboardController extends BaseController
     {
         $this->requireAuth('admin');
 
-        $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+        $id = isset($_POST['id']) ? (int)$_POST['id'] : (isset($_GET['id']) ? (int)$_GET['id'] : 0);
         if ($id > 0) {
             $db = Database::getConnection();
+            $findStmt = $db->prepare("SELECT image_url FROM menu_items WHERE id = :id LIMIT 1");
+            $findStmt->execute([':id' => $id]);
+            $menu = $findStmt->fetch();
+
+            $fileStmt = $db->prepare("SELECT id, file_path FROM uploaded_files WHERE menu_item_id = :menu_id");
+            $fileStmt->execute([':menu_id' => $id]);
+            $files = $fileStmt->fetchAll();
+
             $stmt = $db->prepare("DELETE FROM menu_items WHERE id = :id");
             $stmt->execute([':id' => $id]);
+
+            foreach ($files as $f) {
+                FileStorage::delete((string)$f['file_path']);
+            }
+            if ($menu && !empty($menu['image_url'])) {
+                FileStorage::delete((string)$menu['image_url']);
+            }
+            $delFilesStmt = $db->prepare("DELETE FROM uploaded_files WHERE menu_item_id = :menu_id");
+            $delFilesStmt->execute([':menu_id' => $id]);
         }
 
         $this->redirect('index.php?url=dashboard/admin&msg=' . urlencode('Menu berhasil dihapus.'));

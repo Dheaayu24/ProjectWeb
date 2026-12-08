@@ -121,7 +121,7 @@ $isOpen = ($restaurant['status'] ?? 'open') === 'open';
     <!-- Form Tambah Donut (Collapsible) -->
     <div id="addDonutForm" style="display: none; background: var(--warm-cream); border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border-color);">
       <h4 style="font-size: 16px; margin-bottom: 12px; color: var(--deep-forest-green);">Tambah Menu Donut Baru</h4>
-      <form method="POST" action="index.php?url=dashboard/admin/donut-add">
+      <form method="POST" action="index.php?url=dashboard/admin/donut-add" enctype="multipart/form-data">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
           <div class="form-group">
             <label class="form-label">Nama Donut (Bulat Berisi)</label>
@@ -136,9 +136,15 @@ $isOpen = ($restaurant['status'] ?? 'open') === 'open';
           <label class="form-label">Deskripsi Isian & Topping</label>
           <input type="text" name="donut_desc" class="form-control" placeholder="Donut bulat empuk dengan isian lumer..." required>
         </div>
-        <div class="form-group">
-          <label class="form-label">URL / Path Foto Donut</label>
-          <input type="text" name="donut_image" class="form-control" placeholder="images/donuts/matcha-crunch.jpg atau URL..." value="images/donuts/matcha-crunch.jpg">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div class="form-group">
+            <label class="form-label">Upload Foto Donut (JPG, PNG, WEBP, Maks 2MB)</label>
+            <input type="file" name="donut_image_file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Atau URL / Path Foto (Opsional)</label>
+            <input type="text" name="donut_image" class="form-control" placeholder="images/donuts/matcha-crunch.jpg atau URL..." value="images/donuts/matcha-crunch.jpg">
+          </div>
         </div>
         <div style="display: flex; gap: 8px;">
           <button type="submit" class="btn btn-primary btn-sm">Simpan Donut</button>
@@ -160,13 +166,21 @@ $isOpen = ($restaurant['status'] ?? 'open') === 'open';
         <tbody>
           <?php foreach ($donuts as $d): ?>
             <tr>
-              <td><strong><?= htmlspecialchars($d['name']) ?></strong></td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <?php if (!empty($d['image_url'])): ?>
+                    <img src="<?= htmlspecialchars($d['image_url']) ?>" alt="<?= htmlspecialchars($d['name']) ?>" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0;">
+                  <?php endif; ?>
+                  <strong><?= htmlspecialchars($d['name']) ?></strong>
+                </div>
+              </td>
               <td style="font-size: 13px; color: var(--dark-olive);"><?= htmlspecialchars($d['description']) ?></td>
               <td><strong>Rp <?= number_format($d['price'], 0, ',', '.') ?></strong></td>
               <td style="text-align: right;">
-                <a href="index.php?url=dashboard/admin/donut-delete&id=<?= $d['id'] ?>" class="btn btn-danger btn-sm" onclick="return confirm('Hapus menu donut ini?')">
-                  Hapus
-                </a>
+                <form method="POST" action="index.php?url=dashboard/admin/donut-delete" style="display:inline;" onsubmit="return confirm('Hapus menu donut ini?')">
+                  <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                  <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                </form>
               </td>
             </tr>
           <?php endforeach; ?>

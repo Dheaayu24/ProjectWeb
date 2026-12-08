@@ -117,6 +117,21 @@ class Database
                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+            // Buat tabel metadata file upload jika belum ada
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `uploaded_files` (
+                `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                `menu_item_id` INT UNSIGNED NULL,
+                `uploaded_by` INT UNSIGNED NULL,
+                `original_name` VARCHAR(255) NOT NULL,
+                `stored_name` VARCHAR(255) NOT NULL,
+                `file_path` VARCHAR(500) NOT NULL,
+                `mime_type` VARCHAR(100) NOT NULL,
+                `file_size` INT UNSIGNED NOT NULL DEFAULT 0,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX `idx_uploaded_files_menu_item_id` (`menu_item_id`),
+                INDEX `idx_uploaded_files_uploaded_by` (`uploaded_by`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
             // Pastikan Mochi Mood Central ada
             $checkResto = $pdo->query("SELECT id FROM restaurants WHERE id = 1")->fetch();
             if ($checkResto) {
@@ -203,6 +218,18 @@ class Database
             item_name TEXT NOT NULL,
             unit_price INTEGER NOT NULL DEFAULT 0,
             quantity INTEGER NOT NULL DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS uploaded_files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            menu_item_id INTEGER,
+            uploaded_by INTEGER,
+            original_name TEXT NOT NULL,
+            stored_name TEXT NOT NULL,
+            file_path TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            file_size INTEGER NOT NULL DEFAULT 0,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )");
 
