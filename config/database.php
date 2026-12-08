@@ -186,16 +186,52 @@ class Database
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )");
 
-        // Cek data restoran awal
+        $pdo->exec("CREATE TABLE IF NOT EXISTS menu_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            restaurant_id INTEGER NOT NULL DEFAULT 1,
+            name TEXT NOT NULL,
+            description TEXT,
+            price INTEGER NOT NULL DEFAULT 0,
+            image_url TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS queue_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            queue_id INTEGER NOT NULL,
+            menu_item_id INTEGER NOT NULL,
+            item_name TEXT NOT NULL,
+            unit_price INTEGER NOT NULL DEFAULT 0,
+            quantity INTEGER NOT NULL DEFAULT 1,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )");
+
+        // Cek data menu awal Mochi Mood
+        $menuCount = (int)$pdo->query("SELECT COUNT(*) FROM menu_items")->fetchColumn();
+        if ($menuCount === 0) {
+            $pdo->exec("INSERT INTO menu_items (restaurant_id, name, description, price, image_url) VALUES
+                (1, 'Matcha Cream Mochi', 'Artisanal mochi donut dengan isian krim matcha Uji premium yang lembut.', 24000, 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Strawberry Glaze Mochi', 'Donut kenyal lembut berpadu glasir stroberi segar dan taburan freeze-dried berry.', 22000, 'https://images.unsplash.com/photo-1527515545081-5db817172677?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Belgian Dark Choco Custard', 'Filled round donut dengan lelehan dark chocolate custard 70% kakao.', 25000, 'https://images.unsplash.com/photo-1551106652-a5bcf4b29ab6?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Tiramisu Mascarpone Donut', 'Isian krim mascarpone espresso yang lumer dengan taburan bubuk kakao.', 26000, 'https://images.unsplash.com/photo-1514517220017-8ce97a34a7b6?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Vanilla Bean Crème Brûlée', 'Lapisan karamel renyah di atas donut isi custard vanilla Madagascar.', 25000, 'https://images.unsplash.com/photo-1533910534207-90f31029a78e?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Cookies & Cream Crunch', 'Glasir krim vanilla putih dengan remahan biskuit cokelat hitam renyah.', 23000, 'https://images.unsplash.com/photo-1556913396-7a3c459ef68e?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Yuzu Honey Glaze Mochi', 'Perpaduan manis madu dan kesegaran citrus yuzu Jepang yang ringan.', 23000, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Biscoff Lotus Caramel', 'Isian selai Biscoff karamel rempah dengan taburan biskuit karamel.', 27000, 'https://images.unsplash.com/photo-1612240498936-65f5101365d2?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Salted Caramel Espresso', 'Kopi susu gula aren spesial dengan krim karamel gurih pendamping donut.', 28000, 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Iced Uji Matcha Latte', 'Perpaduan bubuk matcha Uji Jepang autentik dengan susu segar creamy.', 29000, 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Strawberry Milk Cloud', 'Susu segar dingin dengan puree stroberi manis dan foam susu lembut.', 27000, 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Roasted Hojicha Latte', 'Teh hijau panggang khas Jepang beraroma karamel hangat dengan susu oat.', 28000, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Sparkling Yuzu Peach', 'Minuman soda menyegarkan dengan sari jeruk yuzu dan potongan buah persik.', 25000, 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80'),
+                (1, 'Signature Belgian Chocolate Iced', 'Cokelat Belgia pekat dingin dengan whipped cream lembut di atasnya.', 30000, 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=600&q=80')");
+        }
+
+        // Cek data restoran awal (Single Cafe: Mochi Mood)
         $stmt = $pdo->query("SELECT COUNT(*) as cnt FROM restaurants");
         $restoCount = (int)$stmt->fetchColumn();
-        if ($restoCount < 2) {
+        if ($restoCount === 0) {
             $pdo->exec("INSERT OR REPLACE INTO restaurants (id, name, description, address, opening_hours, status, created_at) VALUES 
-                (1, 'Warung Sambal Bakar Juara', 'Aneka olahan lauk bakar di atas cobek tanah liat dengan sambal pedas membakar lidah.', 'Jl. Kaliurang KM 5 No. 12, Sleman, Yogyakarta', '10:00 - 22:00', 'open', datetime('now')),
-                (2, 'Sushi Tei Pavilion', 'Authentic Japanese cuisine dengan conveyor belt sushi dan sashimi segar setiap hari.', 'Mall Pavilion Lantai 2, Jl. Sudirman No. 45, Jakarta Selatan', '11:00 - 21:30', 'open', datetime('now')),
-                (3, 'Kopi Kenangan Senja & Eatery', 'Tempat nongkrong nyaman dengan sajian kopi spesial dan aneka hidangan nusantara.', 'Jl. Riau No. 88, Bandung', '08:00 - 23:00', 'open', datetime('now')),
-                (4, 'Mochi Mood Bakery', 'Premium artisanal mochi donuts & crafted specialty coffee, fresh baked every morning.', 'Jl. Sweet Happiness No. 1, Yogyakarta', '09:00 - 21:00', 'open', datetime('now')),
-                (5, 'Steakhouse 99 (Sedang Renovasi)', 'Pilihan steak daging impor premium dengan saus racikan chef berpengalaman.', 'Jl. Diponegoro No. 10, Surabaya', '12:00 - 21:00', 'closed', datetime('now'))");
+                (1, 'Mochi Mood', 'Premium artisanal mochi donuts & crafted specialty coffee, fresh baked every morning.', 'Jl. Sweet Happiness No. 1, Yogyakarta', '10:00 - 22:00', 'open', datetime('now'))");
         }
 
         // Cek data users
@@ -208,7 +244,7 @@ class Database
 
             $stmtUser = $pdo->prepare("INSERT INTO users (id, name, email, phone, password, role, created_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))");
             $stmtUser->execute([1, 'Administrator Mochi Mood', 'admin@mochimood.com', '081234567890', $adminPass, 'admin']);
-            $stmtUser->execute([2, 'Staff Sambal & Mochi', 'staff@mochimood.com', '081298765432', $staffPass, 'staff']);
+            $stmtUser->execute([2, 'Staff Mochi Mood', 'staff@mochimood.com', '081298765432', $staffPass, 'staff']);
             $stmtUser->execute([3, 'Nabil A.', 'nabil@gmail.com', '081345678912', $userPass, 'customer']);
             $stmtUser->execute([4, 'Budi S.', 'budi@gmail.com', '081567891234', $userPass, 'customer']);
             $stmtUser->execute([5, 'Dina P.', 'dina@gmail.com', '081789123456', $userPass, 'customer']);

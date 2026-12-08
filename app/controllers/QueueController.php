@@ -87,11 +87,29 @@ class QueueController extends BaseController
             unset($_SESSION['flash']);
         }
 
+        $menuItems = $this->getMenuItems($restaurant ? (int)$restaurant['id'] : 1);
+
         $this->view('queues/create', [
             'restaurant' => $restaurant,
             'user'       => $user,
+            'menuItems'  => $menuItems,
             'error'      => $error
         ]);
+    }
+
+    /**
+     * Helper untuk mengambil daftar menu cafe agar customer bisa pre-order saat antre.
+     */
+    protected function getMenuItems(int $restaurantId): array
+    {
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare("SELECT id, name, description, price, image_url FROM menu_items WHERE restaurant_id = :resto_id ORDER BY id ASC");
+            $stmt->execute([':resto_id' => $restaurantId]);
+            return $stmt->fetchAll();
+        } catch (Throwable $e) {
+            return [];
+        }
     }
 
     /**
@@ -112,6 +130,17 @@ class QueueController extends BaseController
         $type          = trim($_POST['type'] ?? 'dine_in');
         $peopleCount   = isset($_POST['people_count']) ? (int)$_POST['people_count'] : 1;
         $restaurantId  = isset($_POST['restaurant_id']) ? (int)$_POST['restaurant_id'] : 1;
+
+        // Ambil pilihan menu pre-order (array [menu_item_id => quantity])
+        $items = [];
+        if (!empty($_POST['items']) && is_array($_POST['items'])) {
+            foreach ($_POST['items'] as $menuId => $qty) {
+                $q = (int)$qty;
+                if ((int)$menuId > 0 && $q > 0) {
+                    $items[(int)$menuId] = $q;
+                }
+            }
+        }
 
         // Jika tipe takeaway, jumlah rombongan default 1
         if ($type === 'takeaway') {
@@ -153,6 +182,7 @@ class QueueController extends BaseController
             $this->view('queues/create', [
                 'restaurant' => $restaurant ?? ['name' => 'Mochi Mood'],
                 'user'       => $user,
+                'menuItems'  => $this->getMenuItems($restaurantId),
                 'error'      => implode(' ', $errors)
             ]);
             return;
@@ -173,6 +203,7 @@ class QueueController extends BaseController
                 'type'           => $type,
                 'status'         => Queue::STATUS_WAITING,
                 'queue_date'     => date('Y-m-d'),
+                'items'          => $items,
             ]);
 
             $newQueue = $this->queueModel->getById($newQueueId);

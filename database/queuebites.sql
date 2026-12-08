@@ -102,11 +102,41 @@ CREATE TABLE `announcements` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
+-- TABEL 6: menu_items
+-- ============================================================================
+CREATE TABLE `menu_items` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `restaurant_id` INT UNSIGNED NOT NULL DEFAULT 1,
+    `name` VARCHAR(150) NOT NULL,
+    `description` TEXT NULL,
+    `price` INT UNSIGNED NOT NULL DEFAULT 0,
+    `image_url` VARCHAR(500) NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_menu_items_restaurant` FOREIGN KEY (`restaurant_id`) REFERENCES `restaurants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- TABEL 7: queue_items (Pre-Order Menu per Antrean)
+-- ============================================================================
+CREATE TABLE `queue_items` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `queue_id` INT UNSIGNED NOT NULL,
+    `menu_item_id` INT UNSIGNED NOT NULL,
+    `item_name` VARCHAR(150) NOT NULL,
+    `unit_price` INT UNSIGNED NOT NULL DEFAULT 0,
+    `quantity` INT UNSIGNED NOT NULL DEFAULT 1,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_queue_items_queue_id` (`queue_id`),
+    CONSTRAINT `fk_queue_items_queue` FOREIGN KEY (`queue_id`) REFERENCES `queues` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_queue_items_menu` FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
 -- SEED DATA
 -- ============================================================================
 INSERT INTO `users` (`id`, `name`, `email`, `phone`, `password`, `role`, `created_at`) VALUES
 (1, 'Administrator Mochi Mood', 'admin@mochimood.com', '081234567890', '$2y$10$9mwUK1jeMjhVOqx8sWRbYOizluKDUJ2oOV/zl9aE9W0fkySC1yGve', 'admin', NOW()),
-(2, 'Staff Sambal & Mochi', 'staff@mochimood.com', '081298765432', '$2y$10$CII.aNCCtWOvC6pea6Q3O.G0pdoGh9DekQldCw/ix0yhPhFfxmgrS', 'staff', NOW()),
+(2, 'Staff Mochi Mood', 'staff@mochimood.com', '081298765432', '$2y$10$CII.aNCCtWOvC6pea6Q3O.G0pdoGh9DekQldCw/ix0yhPhFfxmgrS', 'staff', NOW()),
 (3, 'Nabil A.', 'nabil@gmail.com', '081345678912', '$2y$10$J2WoosMZSHTyjTzr4x83feg8tUT0sve3Z4.opdB7mZoTJerF.qMzi', 'customer', NOW()),
 (4, 'Budi S.', 'budi@gmail.com', '081567891234', '$2y$10$J2WoosMZSHTyjTzr4x83feg8tUT0sve3Z4.opdB7mZoTJerF.qMzi', 'customer', NOW()),
 (5, 'Dina P.', 'dina@gmail.com', '081789123456', '$2y$10$J2WoosMZSHTyjTzr4x83feg8tUT0sve3Z4.opdB7mZoTJerF.qMzi', 'customer', NOW());
@@ -136,3 +166,19 @@ INSERT INTO `queue_history` (`id`, `queue_id`, `old_status`, `new_status`, `chan
 
 INSERT INTO `announcements` (`id`, `title`, `message`, `is_active`, `created_at`) VALUES
 (1, 'Promo Grand Opening', 'Nikmati diskon 20% untuk paket Mochi Mood Delight khusus hari ini! Pesan antrean Anda sekarang.', 1, NOW());
+
+INSERT INTO `menu_items` (`id`, `restaurant_id`, `name`, `description`, `price`, `image_url`, `created_at`) VALUES
+(1, 1, 'Matcha Cream Mochi', 'Artisanal mochi donut dengan isian krim matcha Uji premium yang lembut.', 24000, 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=600&q=80', NOW()),
+(2, 1, 'Strawberry Glaze Mochi', 'Donut kenyal lembut berpadu glasir stroberi segar dan taburan freeze-dried berry.', 22000, 'https://images.unsplash.com/photo-1527515545081-5db817172677?auto=format&fit=crop&w=600&q=80', NOW()),
+(3, 1, 'Belgian Dark Choco Custard', 'Filled round donut dengan lelehan dark chocolate custard 70% kakao.', 25000, 'https://images.unsplash.com/photo-1551106652-a5bcf4b29ab6?auto=format&fit=crop&w=600&q=80', NOW()),
+(4, 1, 'Tiramisu Mascarpone Donut', 'Isian krim mascarpone espresso yang lumer dengan taburan bubuk kakao.', 26000, 'https://images.unsplash.com/photo-1514517220017-8ce97a34a7b6?auto=format&fit=crop&w=600&q=80', NOW()),
+(5, 1, 'Vanilla Bean Crème Brûlée', 'Lapisan karamel renyah di atas donut isi custard vanilla Madagascar.', 25000, 'https://images.unsplash.com/photo-1533910534207-90f31029a78e?auto=format&fit=crop&w=600&q=80', NOW()),
+(6, 1, 'Cookies & Cream Crunch', 'Glasir krim vanilla putih dengan remahan biskuit cokelat hitam renyah.', 23000, 'https://images.unsplash.com/photo-1556913396-7a3c459ef68e?auto=format&fit=crop&w=600&q=80', NOW()),
+(7, 1, 'Yuzu Honey Glaze Mochi', 'Perpaduan manis madu dan kesegaran citrus yuzu Jepang yang ringan.', 23000, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80', NOW()),
+(8, 1, 'Biscoff Lotus Caramel', 'Isian selai Biscoff karamel rempah dengan taburan biskuit karamel.', 27000, 'https://images.unsplash.com/photo-1612240498936-65f5101365d2?auto=format&fit=crop&w=600&q=80', NOW()),
+(9, 1, 'Salted Caramel Espresso', 'Kopi susu gula aren spesial dengan krim karamel gurih pendamping donut.', 28000, 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80', NOW()),
+(10, 1, 'Iced Uji Matcha Latte', 'Perpaduan bubuk matcha Uji Jepang autentik dengan susu segar creamy.', 29000, 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80', NOW()),
+(11, 1, 'Strawberry Milk Cloud', 'Susu segar dingin dengan puree stroberi manis dan foam susu lembut.', 27000, 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=600&q=80', NOW()),
+(12, 1, 'Roasted Hojicha Latte', 'Teh hijau panggang khas Jepang beraroma karamel hangat dengan susu oat.', 28000, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80', NOW()),
+(13, 1, 'Sparkling Yuzu Peach', 'Minuman soda menyegarkan dengan sari jeruk yuzu dan potongan buah persik.', 25000, 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80', NOW()),
+(14, 1, 'Signature Belgian Chocolate Iced', 'Cokelat Belgia pekat dingin dengan whipped cream lembut di atasnya.', 30000, 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=600&q=80', NOW());

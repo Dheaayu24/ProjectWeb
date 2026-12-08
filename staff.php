@@ -17,7 +17,7 @@ Auth::start();
 if (!Auth::check()) {
     Auth::login([
         'id'    => 2,
-        'name'  => 'Staff Sambal & Mochi',
+        'name'  => 'Staff Mochi Mood',
         'email' => 'staff@mochimood.com',
         'phone' => '081298765432',
         'role'  => 'staff'

@@ -68,6 +68,7 @@ include __DIR__ . '/../layouts/header.php';
             <th>Nama Pelanggan</th>
             <th>Jumlah Pengunjung</th>
             <th>Tipe</th>
+            <th>Pesanan (Pre-Order)</th>
             <th>Status</th>
             <th style="text-align: right;">Aksi Petugas</th>
           </tr>
@@ -90,6 +91,20 @@ include __DIR__ . '/../layouts/header.php';
                   <span class="badge badge-sage" style="font-size: 11px;">
                     <?= ($q['type'] ?? 'dine_in') === 'takeaway' ? 'Takeaway' : 'Dine-In' ?>
                   </span>
+                </td>
+                <td style="font-size: 12.5px; color: var(--deep-forest-green); max-width: 220px;">
+                  <?php if (!empty($q['items'])): ?>
+                    <ul style="margin: 0; padding-left: 16px;">
+                      <?php foreach ($q['items'] as $it): ?>
+                        <li><strong><?= (int)$it['quantity'] ?>x</strong> <?= htmlspecialchars($it['item_name']) ?></li>
+                      <?php endforeach; ?>
+                    </ul>
+                    <div style="font-size: 11.5px; font-weight: 700; color: var(--dark-olive); margin-top: 4px;">
+                      Total: Rp <?= number_format((int)($q['order_total'] ?? 0), 0, ',', '.') ?>
+                    </div>
+                  <?php else: ?>
+                    <span style="color: var(--dark-olive); opacity: 0.75;">Pesan di tempat</span>
+                  <?php endif; ?>
                 </td>
                 <td>
                   <span class="badge badge-<?= $q['status'] ?>">
@@ -116,7 +131,7 @@ include __DIR__ . '/../layouts/header.php';
             <?php endforeach; ?>
           <?php else: ?>
             <tr>
-              <td colspan="6" style="text-align: center; color: var(--dark-olive); padding: 36px;">
+              <td colspan="7" style="text-align: center; color: var(--dark-olive); padding: 36px;">
                 Belum ada antrean pelanggan yang aktif saat ini.
               </td>
             </tr>
