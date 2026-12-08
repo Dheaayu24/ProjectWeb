@@ -13,6 +13,8 @@ USE `queuebites`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `queue_items`;
+DROP TABLE IF EXISTS `menu_items`;
 DROP TABLE IF EXISTS `announcements`;
 DROP TABLE IF EXISTS `queue_history`;
 DROP TABLE IF EXISTS `queues`;
@@ -102,7 +104,7 @@ CREATE TABLE `announcements` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
--- TABEL 6: menu_items
+-- TABEL 6: menu_items (Filled Round Donuts)
 -- ============================================================================
 CREATE TABLE `menu_items` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -168,14 +170,14 @@ INSERT INTO `announcements` (`id`, `title`, `message`, `is_active`, `created_at`
 (1, 'Promo Grand Opening', 'Nikmati diskon 20% untuk paket Mochi Mood Delight khusus hari ini! Pesan antrean Anda sekarang.', 1, NOW());
 
 INSERT INTO `menu_items` (`id`, `restaurant_id`, `name`, `description`, `price`, `image_url`, `created_at`) VALUES
-(1, 1, 'Matcha Cream Mochi', 'Artisanal mochi donut dengan isian krim matcha Uji premium yang lembut.', 24000, 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=600&q=80', NOW()),
-(2, 1, 'Strawberry Glaze Mochi', 'Donut kenyal lembut berpadu glasir stroberi segar dan taburan freeze-dried berry.', 22000, 'https://images.unsplash.com/photo-1527515545081-5db817172677?auto=format&fit=crop&w=600&q=80', NOW()),
-(3, 1, 'Belgian Dark Choco Custard', 'Filled round donut dengan lelehan dark chocolate custard 70% kakao.', 25000, 'https://images.unsplash.com/photo-1551106652-a5bcf4b29ab6?auto=format&fit=crop&w=600&q=80', NOW()),
-(4, 1, 'Tiramisu Mascarpone Donut', 'Isian krim mascarpone espresso yang lumer dengan taburan bubuk kakao.', 26000, 'https://images.unsplash.com/photo-1514517220017-8ce97a34a7b6?auto=format&fit=crop&w=600&q=80', NOW()),
-(5, 1, 'Vanilla Bean Crème Brûlée', 'Lapisan karamel renyah di atas donut isi custard vanilla Madagascar.', 25000, 'https://images.unsplash.com/photo-1533910534207-90f31029a78e?auto=format&fit=crop&w=600&q=80', NOW()),
-(6, 1, 'Cookies & Cream Crunch', 'Glasir krim vanilla putih dengan remahan biskuit cokelat hitam renyah.', 23000, 'https://images.unsplash.com/photo-1556913396-7a3c459ef68e?auto=format&fit=crop&w=600&q=80', NOW()),
+(1, 1, 'Matcha Crunch', 'Donut bulat empuk tanpa lubang dengan lelehan krim Uji Matcha murni, dilapisi glaze matcha harum dan taburan renyah crushed pistachios & cookie crumbs.', 18000, 'images/donuts/matcha-crunch.jpg', NOW()),
+(2, 1, 'Choco Bliss', 'Donut bulat empuk berisikan dark chocolate ganache Belgia lumer, dilapisi glaze cokelat mengkilap dan taburan crispy chocolate pearls & cocoa nibs.', 18000, 'images/donuts/choco-bliss.jpg', NOW()),
+(3, 1, 'Strawberry Cloud', 'Donut bulat lembut berisikan custard vanila lembut, dibalut pastel pink strawberry cream glaze dan taburan freeze-dried strawberry crumbles renyah.', 20000, 'images/donuts/strawberry-cloud.jpg', NOW()),
+(4, 1, 'Lotus Dream', 'Donut bulat dengan lelehan selai Lotus Biscoff speculoos karamel hangat, topping biscoff cream dan remahan biskuit renyah.', 20000, 'images/donuts/lotus-dream.jpg', NOW()),
+(5, 1, 'Vanilla Bean Diplomat', 'Donut bomboloni bulat klasik ditaburi gula halus salju, dengan isian melimpah krim custard diplomat vanila Madagaskar asli.', 16000, 'images/donuts/vanilla-diplomat.jpg', NOW()),
+(6, 1, 'Tiramisu Mascarpone', 'Donut bulat dengan isian krim mascarpone Italia dan espresso artisan, ditaburi bubuk cocoa pekat dan hiasan cokelat biji kopi.', 22000, 'images/donuts/tiramisu-mascarpone.jpg', NOW()),
 (7, 1, 'Yuzu Honey Glaze Mochi', 'Perpaduan manis madu dan kesegaran citrus yuzu Jepang yang ringan.', 23000, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80', NOW()),
-(8, 1, 'Biscoff Lotus Caramel', 'Isian selai Biscoff karamel rempah dengan taburan biskuit karamel.', 27000, 'https://images.unsplash.com/photo-1612240498936-65f5101365d2?auto=format&fit=crop&w=600&q=80', NOW()),
+(8, 1, 'Cookies & Cream Crunch', 'Glasir krim vanilla putih dengan remahan biskuit cokelat hitam renyah.', 23000, 'https://images.unsplash.com/photo-1556913396-7a3c459ef68e?auto=format&fit=crop&w=600&q=80', NOW()),
 (9, 1, 'Salted Caramel Espresso', 'Kopi susu gula aren spesial dengan krim karamel gurih pendamping donut.', 28000, 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80', NOW()),
 (10, 1, 'Iced Uji Matcha Latte', 'Perpaduan bubuk matcha Uji Jepang autentik dengan susu segar creamy.', 29000, 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80', NOW()),
 (11, 1, 'Strawberry Milk Cloud', 'Susu segar dingin dengan puree stroberi manis dan foam susu lembut.', 27000, 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=600&q=80', NOW()),
