@@ -67,10 +67,10 @@ $isWaiting = ($queue['status'] === 'waiting');
       </div>
 
       <!-- Informasi Tambahan Tiket -->
-      <div style="background-color: var(--warm-cream); border-radius: 14px; padding: 14px 18px; text-align: left; border: 1px solid var(--border-color); margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+      <div style="background-color: var(--warm-cream); border-radius: 14px; padding: 14px 18px; text-align: left; border: 1px solid var(--border-color); margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div>
           <div style="font-size: 13.5px; font-weight: 600; color: var(--deep-forest-green);">
-            Mochi Mood Central
+            <?= htmlspecialchars($queue['restaurant_name'] ?? 'Mochi Mood') ?>
           </div>
           <div style="font-size: 12px; color: var(--dark-olive);">
             Atas nama: <strong><?= htmlspecialchars($queue['customer_name'] ?? $queue['user_name'] ?? 'Pelanggan') ?></strong>
@@ -80,6 +80,28 @@ $isWaiting = ($queue['status'] === 'waiting');
           <?= ($queue['type'] ?? 'dine_in') === 'takeaway' ? 'Takeaway' : 'Dine-In' ?> • <?= $queue['people_count'] ?> Tamu
         </span>
       </div>
+
+      <!-- Ringkasan Pesanan Pre-Order -->
+      <?php if (!empty($queue['items'])): ?>
+        <div style="background-color: var(--soft-white); border-radius: 14px; padding: 16px 18px; text-align: left; border: 1px solid var(--border-color); margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong style="font-size: 13.5px; color: var(--deep-forest-green);">🛍️ Pesanan Pre-Order Anda</strong>
+            <span class="badge badge-sage" style="font-size: 11.5px;">Siap Diambil Saat Dipanggil</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--dark-olive);">
+            <?php foreach ($queue['items'] as $item): ?>
+              <div style="display: flex; justify-content: space-between; gap: 8px;">
+                <span><strong><?= (int)$item['quantity'] ?>x</strong> <?= htmlspecialchars($item['item_name']) ?></span>
+                <span>Rp <?= number_format((int)$item['subtotal'], 0, ',', '.') ?></span>
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <div style="border-top: 1px dashed var(--border-color); margin-top: 10px; padding-top: 8px; display: flex; justify-content: space-between; font-weight: 700; font-size: 13.5px; color: var(--deep-forest-green);">
+            <span>Total Estimasi</span>
+            <span>Rp <?= number_format((int)($queue['order_total'] ?? 0), 0, ',', '.') ?></span>
+          </div>
+        </div>
+      <?php endif; ?>
 
       <!-- Tombol Aksi Batal Antrean & Bel Audio -->
       <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">

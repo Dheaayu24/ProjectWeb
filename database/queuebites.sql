@@ -13,6 +13,8 @@ USE `queuebites`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `queue_items`;
+DROP TABLE IF EXISTS `menu_items`;
 DROP TABLE IF EXISTS `announcements`;
 DROP TABLE IF EXISTS `queue_history`;
 DROP TABLE IF EXISTS `queues`;
@@ -108,11 +110,27 @@ CREATE TABLE `menu_items` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `restaurant_id` INT UNSIGNED NOT NULL DEFAULT 1,
     `name` VARCHAR(150) NOT NULL,
-    `description` TEXT NOT NULL,
+    `description` TEXT NULL,
     `price` INT UNSIGNED NOT NULL DEFAULT 0,
-    `image_url` VARCHAR(255) NOT NULL,
+    `image_url` VARCHAR(500) NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT `fk_menu_items_restaurant` FOREIGN KEY (`restaurant_id`) REFERENCES `restaurants` (`id`) ON DELETE CASCADE
+    CONSTRAINT `fk_menu_items_restaurant` FOREIGN KEY (`restaurant_id`) REFERENCES `restaurants` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- TABEL 7: queue_items (Pre-Order Menu per Antrean)
+-- ============================================================================
+CREATE TABLE `queue_items` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `queue_id` INT UNSIGNED NOT NULL,
+    `menu_item_id` INT UNSIGNED NOT NULL,
+    `item_name` VARCHAR(150) NOT NULL,
+    `unit_price` INT UNSIGNED NOT NULL DEFAULT 0,
+    `quantity` INT UNSIGNED NOT NULL DEFAULT 1,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_queue_items_queue_id` (`queue_id`),
+    CONSTRAINT `fk_queue_items_queue` FOREIGN KEY (`queue_id`) REFERENCES `queues` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_queue_items_menu` FOREIGN KEY (`menu_item_id`) REFERENCES `menu_items` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
@@ -120,7 +138,7 @@ CREATE TABLE `menu_items` (
 -- ============================================================================
 INSERT INTO `users` (`id`, `name`, `email`, `phone`, `password`, `role`, `created_at`) VALUES
 (1, 'Administrator Mochi Mood', 'admin@mochimood.com', '081234567890', '$2y$10$9mwUK1jeMjhVOqx8sWRbYOizluKDUJ2oOV/zl9aE9W0fkySC1yGve', 'admin', NOW()),
-(2, 'Staff Sambal & Mochi', 'staff@mochimood.com', '081298765432', '$2y$10$CII.aNCCtWOvC6pea6Q3O.G0pdoGh9DekQldCw/ix0yhPhFfxmgrS', 'staff', NOW()),
+(2, 'Staff Mochi Mood', 'staff@mochimood.com', '081298765432', '$2y$10$CII.aNCCtWOvC6pea6Q3O.G0pdoGh9DekQldCw/ix0yhPhFfxmgrS', 'staff', NOW()),
 (3, 'Nabil A.', 'nabil@gmail.com', '081345678912', '$2y$10$J2WoosMZSHTyjTzr4x83feg8tUT0sve3Z4.opdB7mZoTJerF.qMzi', 'customer', NOW()),
 (4, 'Budi S.', 'budi@gmail.com', '081567891234', '$2y$10$J2WoosMZSHTyjTzr4x83feg8tUT0sve3Z4.opdB7mZoTJerF.qMzi', 'customer', NOW()),
 (5, 'Dina P.', 'dina@gmail.com', '081789123456', '$2y$10$J2WoosMZSHTyjTzr4x83feg8tUT0sve3Z4.opdB7mZoTJerF.qMzi', 'customer', NOW());
@@ -157,4 +175,12 @@ INSERT INTO `menu_items` (`id`, `restaurant_id`, `name`, `description`, `price`,
 (3, 1, 'Strawberry Cloud', 'Donut bulat lembut berisikan custard vanila lembut, dibalut pastel pink strawberry cream glaze dan taburan freeze-dried strawberry crumbles renyah.', 20000, 'images/donuts/strawberry-cloud.jpg', NOW()),
 (4, 1, 'Lotus Dream', 'Donut bulat dengan lelehan selai Lotus Biscoff speculoos karamel hangat, topping biscoff cream dan remahan biskuit renyah.', 20000, 'images/donuts/lotus-dream.jpg', NOW()),
 (5, 1, 'Vanilla Bean Diplomat', 'Donut bomboloni bulat klasik ditaburi gula halus salju, dengan isian melimpah krim custard diplomat vanila Madagaskar asli.', 16000, 'images/donuts/vanilla-diplomat.jpg', NOW()),
-(6, 1, 'Tiramisu Mascarpone', 'Donut bulat dengan isian krim mascarpone Italia dan espresso artisan, ditaburi bubuk cocoa pekat dan hiasan cokelat biji kopi.', 22000, 'images/donuts/tiramisu-mascarpone.jpg', NOW());
+(6, 1, 'Tiramisu Mascarpone', 'Donut bulat dengan isian krim mascarpone Italia dan espresso artisan, ditaburi bubuk cocoa pekat dan hiasan cokelat biji kopi.', 22000, 'images/donuts/tiramisu-mascarpone.jpg', NOW()),
+(7, 1, 'Yuzu Honey Glaze Mochi', 'Perpaduan manis madu dan kesegaran citrus yuzu Jepang yang ringan.', 23000, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80', NOW()),
+(8, 1, 'Cookies & Cream Crunch', 'Glasir krim vanilla putih dengan remahan biskuit cokelat hitam renyah.', 23000, 'https://images.unsplash.com/photo-1556913396-7a3c459ef68e?auto=format&fit=crop&w=600&q=80', NOW()),
+(9, 1, 'Salted Caramel Espresso', 'Kopi susu gula aren spesial dengan krim karamel gurih pendamping donut.', 28000, 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80', NOW()),
+(10, 1, 'Iced Uji Matcha Latte', 'Perpaduan bubuk matcha Uji Jepang autentik dengan susu segar creamy.', 29000, 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80', NOW()),
+(11, 1, 'Strawberry Milk Cloud', 'Susu segar dingin dengan puree stroberi manis dan foam susu lembut.', 27000, 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=600&q=80', NOW()),
+(12, 1, 'Roasted Hojicha Latte', 'Teh hijau panggang khas Jepang beraroma karamel hangat dengan susu oat.', 28000, 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80', NOW()),
+(13, 1, 'Sparkling Yuzu Peach', 'Minuman soda menyegarkan dengan sari jeruk yuzu dan potongan buah persik.', 25000, 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80', NOW()),
+(14, 1, 'Signature Belgian Chocolate Iced', 'Cokelat Belgia pekat dingin dengan whipped cream lembut di atasnya.', 30000, 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=600&q=80', NOW());

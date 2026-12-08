@@ -95,7 +95,65 @@ class Queue
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
 
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        if (!empty($rows)) {
+            $queueIds = array_map(static fn($r) => (int)$r['id'], $rows);
+            $itemsMap = $this->getOrderItemsMap($queueIds);
+            foreach ($rows as &$row) {
+                $qid = (int)$row['id'];
+                $row['items'] = $itemsMap[$qid] ?? [];
+                $row['order_total'] = array_sum(array_column($row['items'], 'subtotal'));
+            }
+            unset($row);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Mengambil daftar menu pre-order untuk satu antrean.
+     */
+    public function getOrderItems(int $queueId): array
+    {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT id, queue_id, menu_item_id, item_name, unit_price, quantity, (unit_price * quantity) AS subtotal
+                FROM queue_items
+                WHERE queue_id = :queue_id
+                ORDER BY id ASC
+            ");
+            $stmt->execute([':queue_id' => $queueId]);
+            return $stmt->fetchAll();
+        } catch (Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Batch-fetch item pesanan untuk banyak antrean sekaligus.
+     */
+    protected function getOrderItemsMap(array $queueIds): array
+    {
+        if (empty($queueIds)) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($queueIds), '?'));
+            $stmt = $this->db->prepare("
+                SELECT id, queue_id, menu_item_id, item_name, unit_price, quantity, (unit_price * quantity) AS subtotal
+                FROM queue_items
+                WHERE queue_id IN ({$placeholders})
+                ORDER BY id ASC
+            ");
+            $stmt->execute($queueIds);
+            $map = [];
+            foreach ($stmt->fetchAll() as $item) {
+                $map[(int)$item['queue_id']][] = $item;
+            }
+            return $map;
+        } catch (Throwable $e) {
+            return [];
+        }
     }
 
     public function getById(int $id): ?array
@@ -129,7 +187,13 @@ class Queue
         $stmt->execute([':id' => $id]);
         $result = $stmt->fetch();
 
-        return $result ?: null;
+        if (!$result) {
+            return null;
+        }
+
+        $result['items'] = $this->getOrderItems((int)$result['id']);
+        $result['order_total'] = array_sum(array_column($result['items'], 'subtotal'));
+        return $result;
     }
 
     public function getByQueueNumber(string $number, ?string $date = null): ?array
@@ -173,7 +237,13 @@ class Queue
         ]);
 
         $result = $stmt->fetch();
-        return $result ?: null;
+        if (!$result) {
+            return null;
+        }
+
+        $result['items'] = $this->getOrderItems((int)$result['id']);
+        $result['order_total'] = array_sum(array_column($result['items'], 'subtotal'));
+        return $result;
     }
 
     public function getByRestaurant(int $restaurantId, ?string $status = null, ?string $date = null): array
@@ -217,7 +287,19 @@ class Queue
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
 
-        return $stmt->fetchAll();
+        $rows = $stmt->fetchAll();
+        if (!empty($rows)) {
+            $queueIds = array_map(static fn($r) => (int)$r['id'], $rows);
+            $itemsMap = $this->getOrderItemsMap($queueIds);
+            foreach ($rows as &$row) {
+                $qid = (int)$row['id'];
+                $row['items'] = $itemsMap[$qid] ?? [];
+                $row['order_total'] = array_sum(array_column($row['items'], 'subtotal'));
+            }
+            unset($row);
+        }
+
+        return $rows;
     }
 
     public function getWaitingCount(int $restaurantId = 1, ?string $date = null): int
@@ -442,6 +524,33 @@ class Queue
             }
 
             $newQueueId = (int)$this->db->lastInsertId();
+
+            // Simpan item pesanan pre-order (jika customer memilih menu)
+            if (!empty($data['items']) && is_array($data['items'])) {
+                $menuStmt = $this->db->prepare("SELECT id, name, price FROM menu_items WHERE id = :id LIMIT 1");
+                $itemStmt = $this->db->prepare("
+                    INSERT INTO queue_items (queue_id, menu_item_id, item_name, unit_price, quantity)
+                    VALUES (:queue_id, :menu_item_id, :item_name, :unit_price, :quantity)
+                ");
+                foreach ($data['items'] as $menuId => $qty) {
+                    $mId = (int)$menuId;
+                    $q   = (int)$qty;
+                    if ($mId <= 0 || $q <= 0) {
+                        continue;
+                    }
+                    $menuStmt->execute([':id' => $mId]);
+                    $menu = $menuStmt->fetch();
+                    if ($menu) {
+                        $itemStmt->execute([
+                            ':queue_id'     => $newQueueId,
+                            ':menu_item_id' => (int)$menu['id'],
+                            ':item_name'    => $menu['name'],
+                            ':unit_price'   => (int)$menu['price'],
+                            ':quantity'     => $q,
+                        ]);
+                    }
+                }
+            }
 
             $historyStmt = $this->db->prepare("
                 INSERT INTO queue_history (queue_id, old_status, new_status, changed_at) 

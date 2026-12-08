@@ -51,10 +51,8 @@ class RestaurantController extends BaseController
             return;
         }
 
-        $this->view('restaurants/index', [
-            'restaurants' => $restaurants,
-            'keyword'     => $keyword
-        ]);
+        // Karena sistem hanya menggunakan 1 cafe utama (Mochi Mood), arahkan ke halaman detail cafe
+        $this->detail();
     }
 
     /**
