@@ -8,6 +8,8 @@
  * ============================================================================
  */
 
+require_once __DIR__ . '/Storage.php';
+
 class FileStorageException extends RuntimeException
 {
     private int $statusCode;
@@ -111,28 +113,18 @@ class FileStorage
             $cleanSubDir = 'menus';
         }
 
-        $rootDir   = dirname(__DIR__, 2);
-        $targetDir = $rootDir . '/storage/uploads/' . $cleanSubDir;
-        if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true)) {
-            throw new FileStorageException('Gagal membuat direktori penyimpanan file di server.', 500);
-        }
-
         $safeExt    = self::ALLOWED_IMAGE_MIME_MAP[$mimeType][0];
         $storedName = $prefix . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(6)) . '.' . $safeExt;
-        $targetPath = $targetDir . '/' . $storedName;
 
-        $moved = defined('TESTING_MODE')
-            ? @copy($tmpPath, $targetPath)
-            : @move_uploaded_file($tmpPath, $targetPath);
-
-        if (!$moved || !file_exists($targetPath)) {
+        $diskRelative = Storage::disk('public')->putFile($cleanSubDir, $file, $storedName);
+        if ($diskRelative === false) {
             throw new FileStorageException('Gagal menyimpan file unggahan ke direktori storage.', 500);
         }
 
         return [
             'original_name' => $originalName,
             'stored_name'   => $storedName,
-            'file_path'     => 'storage/uploads/' . $cleanSubDir . '/' . $storedName,
+            'file_path'     => 'storage/uploads/' . $diskRelative,
             'mime_type'     => $mimeType,
             'file_size'     => $fileSize,
         ];
@@ -145,17 +137,18 @@ class FileStorage
     public static function delete(string $relativePath): bool
     {
         $normalized = str_replace('\\', '/', ltrim(trim($relativePath), '/'));
-        if ($normalized === '' || strpos($normalized, 'storage/uploads/') !== 0) {
+        if ($normalized === '' || strpos($normalized, '..') !== false) {
             return false;
         }
 
-        if (strpos($normalized, '..') !== false) {
-            return false;
+        if (strpos($normalized, 'storage/uploads/') === 0) {
+            $diskPath = substr($normalized, strlen('storage/uploads/'));
+            return Storage::disk('public')->delete($diskPath);
         }
 
-        $fullPath = dirname(__DIR__, 2) . '/' . $normalized;
-        if (is_file($fullPath)) {
-            return @unlink($fullPath);
+        if (strpos($normalized, 'storage/private/') === 0) {
+            $diskPath = substr($normalized, strlen('storage/private/'));
+            return Storage::disk('private')->delete($diskPath);
         }
 
         return false;

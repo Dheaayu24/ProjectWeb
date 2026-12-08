@@ -69,6 +69,8 @@ $router->get('/api/auth/validate', [JwtAuthController::class, 'me']);
 $router->get('/api/queues', [JwtAuthController::class, 'myQueues']);
 $router->get('/api/admin/dashboard', [JwtAuthController::class, 'adminSummary']);
 $router->get('/api/menus/files', [UploadController::class, 'listMenuFiles']);
+$router->get('/api/storage/file', [UploadController::class, 'serveFile']);
+$router->get('/api/storage/info', [UploadController::class, 'fileInfo']);
 
 
 // ============================================================================

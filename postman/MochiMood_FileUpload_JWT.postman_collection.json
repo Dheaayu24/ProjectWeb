@@ -408,6 +408,120 @@
 			]
 		},
 		{
+			"name": "Laravel Storage Management",
+			"item": [
+				{
+					"name": "6. Info Lokasi & Disk File",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/storage/info?id={{uploaded_file_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"storage",
+								"info"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "{{uploaded_file_id}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "7. Akses / Tampilkan File dari Storage",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/storage/file?id={{uploaded_file_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"storage",
+								"file"
+							],
+							"query": [
+								{
+									"key": "id",
+									"value": "{{uploaded_file_id}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "8. Akses File Privat (Disk Private + JWT)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{access_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/storage/file?disk=private&path=secret.txt",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"storage",
+								"file"
+							],
+							"query": [
+								{
+									"key": "disk",
+									"value": "private"
+								},
+								{
+									"key": "path",
+									"value": "secret.txt"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
 			"name": "Uji Negatif (Validasi & JWT)",
 			"item": [
 				{
